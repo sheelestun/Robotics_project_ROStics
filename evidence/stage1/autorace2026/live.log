@@ -1,0 +1,181 @@
++ timeout 8 ros2 topic list -t
+/camera/camera_info [sensor_msgs/msg/CameraInfo]
+/camera/image_raw [sensor_msgs/msg/Image]
+/clock [rosgraph_msgs/msg/Clock]
+/cmd_vel [geometry_msgs/msg/TwistStamped]
+/imu [sensor_msgs/msg/Imu]
+/joint_states [sensor_msgs/msg/JointState]
+/odom [nav_msgs/msg/Odometry]
+/parameter_events [rcl_interfaces/msg/ParameterEvent]
+/robot_description [std_msgs/msg/String]
+/rosout [rcl_interfaces/msg/Log]
+/scan [sensor_msgs/msg/LaserScan]
+/sim/cmd_vel [geometry_msgs/msg/Twist]
+/tf [tf2_msgs/msg/TFMessage]
+/tf_static [tf2_msgs/msg/TFMessage]
++ timeout 8 ros2 topic info /camera/image_raw -v
+Type: sensor_msgs/msg/Image
+
+Publisher count: 1
+
+Node name: ros_gz_bridge
+Node namespace: /
+Topic type: sensor_msgs/msg/Image
+Topic type hash: RIHS01_d31d41a9a4c4bc8eae9be757b0beed306564f7526c88ea6a4588fb9582527d47
+Endpoint type: PUBLISHER
+GID: 01.10.48.e2.fa.31.e5.42.b8.1d.83.f5.00.00.35.03
+QoS profile:
+  Reliability: BEST_EFFORT
+  History (Depth): KEEP_LAST (5)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
+Subscription count: 1
+
+Node name: autorace_stage1_capture
+Node namespace: /
+Topic type: sensor_msgs/msg/Image
+Topic type hash: RIHS01_d31d41a9a4c4bc8eae9be757b0beed306564f7526c88ea6a4588fb9582527d47
+Endpoint type: SUBSCRIPTION
+GID: 01.10.1e.2c.07.08.3d.49.82.33.d2.ab.00.00.2a.04
+QoS profile:
+  Reliability: BEST_EFFORT
+  History (Depth): KEEP_LAST (5)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
++ timeout 8 ros2 topic info /cmd_vel -v
+Type: geometry_msgs/msg/TwistStamped
+
+Publisher count: 0
+
+Subscription count: 1
+
+Node name: cmd_vel_adapter
+Node namespace: /
+Topic type: geometry_msgs/msg/TwistStamped
+Topic type hash: RIHS01_5f0fcd4f81d5d06ad9b4c4c63e3ea51b82d6ae4d0558f1d475229b1121db6f64
+Endpoint type: SUBSCRIPTION
+GID: 01.10.a2.73.4a.32.de.9b.a2.b6.26.8e.00.00.2c.04
+QoS profile:
+  Reliability: RELIABLE
+  History (Depth): KEEP_LAST (10)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
++ timeout 8 ros2 topic info /sim/cmd_vel -v
+Type: geometry_msgs/msg/Twist
+
+Publisher count: 1
+
+Node name: cmd_vel_adapter
+Node namespace: /
+Topic type: geometry_msgs/msg/Twist
+Topic type hash: RIHS01_9c45bf16fe0983d80e3cfe750d6835843d265a9a6c46bd2e609fcddde6fb8d2a
+Endpoint type: PUBLISHER
+GID: 01.10.a2.73.4a.32.de.9b.a2.b6.26.8e.00.00.2a.03
+QoS profile:
+  Reliability: RELIABLE
+  History (Depth): KEEP_LAST (10)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
+Subscription count: 1
+
+Node name: ros_gz_bridge
+Node namespace: /
+Topic type: geometry_msgs/msg/Twist
+Topic type hash: RIHS01_9c45bf16fe0983d80e3cfe750d6835843d265a9a6c46bd2e609fcddde6fb8d2a
+Endpoint type: SUBSCRIPTION
+GID: 01.10.48.e2.fa.31.e5.42.b8.1d.83.f5.00.00.2b.04
+QoS profile:
+  Reliability: RELIABLE
+  History (Depth): KEEP_LAST (10)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
++ gz topic -i -t /model/robocar/cmd_vel
+Publishers [Address, Message Type]:
+  tcp://172.19.0.1:45321, gz.msgs.Twist
+Subscribers [Address, Message Type]:
+  tcp://172.19.0.1:45673, gz.msgs.Twist
++ timeout 8 ros2 topic echo /clock --once --qos-reliability best_effort
+clock:
+  sec: 21
+  nanosec: 140000000
+---
++ sleep 1
++ timeout 8 ros2 topic echo /clock --once --qos-reliability best_effort
+clock:
+  sec: 23
+  nanosec: 674000000
+---
++ timeout --signal=INT 10 stdbuf -oL ros2 topic hz /camera/image_raw --window 100
+average rate: 11.606
+	min: 0.067s max: 0.111s std dev: 0.01502s window: 11
+average rate: 11.901
+	min: 0.067s max: 0.111s std dev: 0.01098s window: 23
+average rate: 12.178
+	min: 0.067s max: 0.111s std dev: 0.01015s window: 35
+average rate: 12.303
+	min: 0.067s max: 0.111s std dev: 0.00962s window: 48
+average rate: 12.129
+	min: 0.065s max: 0.120s std dev: 0.01103s window: 60
+average rate: 11.713
+	min: 0.065s max: 0.166s std dev: 0.01566s window: 69
+average rate: 11.773
+	min: 0.065s max: 0.166s std dev: 0.01465s window: 81
+average rate: 11.890
+	min: 0.065s max: 0.166s std dev: 0.01401s window: 94
++ test 124 -eq 124
+Type: sensor_msgs/msg/Image
+
+Publisher count: 1
+
+Node name: ros_gz_bridge
+Node namespace: /
+Topic type: sensor_msgs/msg/Image
+Topic type hash: RIHS01_d31d41a9a4c4bc8eae9be757b0beed306564f7526c88ea6a4588fb9582527d47
+Endpoint type: PUBLISHER
+GID: 01.10.48.e2.fa.31.e5.42.b8.1d.83.f5.00.00.35.03
+QoS profile:
+  Reliability: BEST_EFFORT
+  History (Depth): KEEP_LAST (5)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
+Subscription count: 1
+
+Node name: rqt_gui_cpp_node_1923
+Node namespace: /
+Topic type: sensor_msgs/msg/Image
+Topic type hash: RIHS01_d31d41a9a4c4bc8eae9be757b0beed306564f7526c88ea6a4588fb9582527d47
+Endpoint type: SUBSCRIPTION
+GID: 01.10.4b.82.6b.34.6c.da.93.2d.5a.1b.00.00.28.04
+QoS profile:
+  Reliability: BEST_EFFORT
+  History (Depth): KEEP_LAST (5)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+

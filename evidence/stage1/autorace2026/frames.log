@@ -1,0 +1,61 @@
+evidence/stage1/autorace2026/straight/01.png: 640x480 rgb8, sim_stamp_ns=14983000000
+evidence/stage1/autorace2026/straight/02.png: 640x480 rgb8, sim_stamp_ns=15379000000
+evidence/stage1/autorace2026/straight/03.png: 640x480 rgb8, sim_stamp_ns=15577000000
+/clock sim_ns: 14940000000 -> 14941000000
+
+short-start x=0.70 y=-1.74 z=0.043 qz=0 qw=1
+data: true
+evidence/stage1/autorace2026/short-start/01.png: 640x480 rgb8, sim_stamp_ns=74514000000
+evidence/stage1/autorace2026/short-start/02.png: 640x480 rgb8, sim_stamp_ns=74712000000
+evidence/stage1/autorace2026/short-start/03.png: 640x480 rgb8, sim_stamp_ns=74910000000
+/clock sim_ns: 74508000000 -> 74509000000
+
+braking x=1.31 y=-1.74 z=0.043 qz=0 qw=1
+data: true
+evidence/stage1/autorace2026/braking/01.png: 640x480 rgb8, sim_stamp_ns=77418000000
+evidence/stage1/autorace2026/braking/02.png: 640x480 rgb8, sim_stamp_ns=77616000000
+evidence/stage1/autorace2026/braking/03.png: 640x480 rgb8, sim_stamp_ns=77814000000
+/clock sim_ns: 77411000000 -> 77412000000
+
+turn x=1.86 y=-1.62 z=0.043 qz=0.29552021 qw=0.95533649
+data: true
+evidence/stage1/autorace2026/turn/01.png: 640x480 rgb8, sim_stamp_ns=80454000000
+evidence/stage1/autorace2026/turn/02.png: 640x480 rgb8, sim_stamp_ns=80652000000
+evidence/stage1/autorace2026/turn/03.png: 640x480 rgb8, sim_stamp_ns=80850000000
+/clock sim_ns: 80408000000 -> 80410000000
+
+exit x=2.12 y=-1.03 z=0.043 qz=0.70710678 qw=0.70710678
+data: true
+evidence/stage1/autorace2026/exit/01.png: 640x480 rgb8, sim_stamp_ns=83491000000
+evidence/stage1/autorace2026/exit/02.png: 640x480 rgb8, sim_stamp_ns=83689000000
+evidence/stage1/autorace2026/exit/03.png: 640x480 rgb8, sim_stamp_ns=83887000000
+/clock sim_ns: 83496000000 -> 83497000000
+
+work-zone x=0.28 y=1.72 z=0.043 qz=1 qw=0
+data: true
+evidence/stage1/autorace2026/work-zone/01.png: 640x480 rgb8, sim_stamp_ns=86658000000
+evidence/stage1/autorace2026/work-zone/02.png: 640x480 rgb8, sim_stamp_ns=86856000000
+evidence/stage1/autorace2026/work-zone/03.png: 640x480 rgb8, sim_stamp_ns=87054000000
+/clock sim_ns: 86611000000 -> 86613000000
+
+parking x=-1.50 y=0.04 z=0.043 qz=0 qw=1
+data: true
+evidence/stage1/autorace2026/parking/01.png: 640x480 rgb8, sim_stamp_ns=89826000000
+evidence/stage1/autorace2026/parking/02.png: 640x480 rgb8, sim_stamp_ns=90024000000
+evidence/stage1/autorace2026/parking/03.png: 640x480 rgb8, sim_stamp_ns=90222000000
+/clock sim_ns: 89833000000 -> 89834000000
+Reset to launch pose
+data: true
+turn-inner x=1.86 y=-1.50 z=0.043 yaw=1.04
+data: true
+evidence/stage1/autorace2026/turn-inner/01.png: 640x480 rgb8, sim_stamp_ns=106260000000
+evidence/stage1/autorace2026/turn-inner/02.png: 640x480 rgb8, sim_stamp_ns=106458000000
+evidence/stage1/autorace2026/turn-inner/03.png: 640x480 rgb8, sim_stamp_ns=106656000000
+/clock sim_ns: 106244000000 -> 106245000000
+Reset to launch pose
+data: true
+Model: [89]
+  - Name: robocar
+  - Pose [ XYZ (m) ] [ RPY (rad) ]:
+    [-1.420000 -1.740000 -0.000006]
+    [0.000000 -0.000000 -0.000000]

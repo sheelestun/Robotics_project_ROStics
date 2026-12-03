@@ -1,0 +1,71 @@
+[INFO] [launch]: All log files can be found below /work/.ros/log/2026-11-30-08-38-27-899565-SHELESTUN-1597
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [gazebo-1]: process started with pid [1612]
+[INFO] [parameter_bridge-2]: process started with pid [1613]
+[INFO] [robot_state_publisher-3]: process started with pid [1614]
+[INFO] [cmd_vel_adapter-4]: process started with pid [1615]
+[robot_state_publisher-3] [INFO] [1796027908.724322373] [robot_state_publisher]: Robot initialized
+[INFO] [create-5]: process started with pid [1690]
+[create-5] [INFO] [1796027909.902145028] [ros_gz_sim]: Requesting list of world names.
+[parameter_bridge-2] [INFO] [1796027909.980157517] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/clock (gz.msgs.Clock) -> /clock (rosgraph_msgs/msg/Clock)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796027909.982598462] [ros_gz_bridge]: Creating ROS->GZ Bridge: [/sim/cmd_vel (geometry_msgs/msg/Twist) -> /model/robocar/cmd_vel (gz.msgs.Twist)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796027909.986753347] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/model/robocar/odometry (gz.msgs.Odometry) -> /odom (nav_msgs/msg/Odometry)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796027909.991100572] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/model/robocar/tf (gz.msgs.Pose_V) -> /tf (tf2_msgs/msg/TFMessage)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796027909.995848606] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/world/autorace_2026/model/robocar/joint_state (gz.msgs.Model) -> /joint_states (sensor_msgs/msg/JointState)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796027909.999722608] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/robocar/scan (gz.msgs.LaserScan) -> /scan (sensor_msgs/msg/LaserScan)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796027910.003207378] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/robocar/rgb (gz.msgs.Image) -> /camera/image_raw (sensor_msgs/msg/Image)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796027910.006242741] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/robocar/camera_info (gz.msgs.CameraInfo) -> /camera/camera_info (sensor_msgs/msg/CameraInfo)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796027910.009473536] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/robocar/imu (gz.msgs.IMU) -> /imu (sensor_msgs/msg/Imu)] (Lazy 0)
+[create-5] [INFO] [1796027911.344253258] [ros_gz_sim]: Waiting messages on topic [robot_description].
+[create-5] [INFO] [1796027911.732996492] [ros_gz_sim]: Entity creation successful.
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="robocar_rgb"]/gz_frame_id:<urdf-string>:L0]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="pixhawk_imu"]/gz_frame_id:<urdf-string>:L0]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="rplidar_c1"]/gz_frame_id:<urdf-string>:L0]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[INFO] [create-5]: process has finished cleanly [pid 1690]
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="robocar_rgb"]/gz_frame_id:<data-string>:L167]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="pixhawk_imu"]/gz_frame_id:<data-string>:L176]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="rplidar_c1"]/gz_frame_id:<data-string>:L204]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="robocar_rgb"]/gz_frame_id:<data-string>:L167]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="pixhawk_imu"]/gz_frame_id:<data-string>:L176]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="rplidar_c1"]/gz_frame_id:<data-string>:L204]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="robocar_rgb"]/gz_frame_id:<data-string>:L167]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="pixhawk_imu"]/gz_frame_id:<data-string>:L176]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="rplidar_c1"]/gz_frame_id:<data-string>:L204]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[parameter_bridge-2] [INFO] [1796027974.366481334] [ros_gz_bridge]: Passing message from ROS geometry_msgs/msg/Twist to Gazebo gz.msgs.Twist (showing msg only once per type)
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="robocar_rgb"]/gz_frame_id:<data-string>:L167]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="pixhawk_imu"]/gz_frame_id:<data-string>:L176]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="rplidar_c1"]/gz_frame_id:<data-string>:L204]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="robocar_rgb"]/gz_frame_id:<data-string>:L167]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="pixhawk_imu"]/gz_frame_id:<data-string>:L176]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="rplidar_c1"]/gz_frame_id:<data-string>:L204]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="robocar_rgb"]/gz_frame_id:<data-string>:L167]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="pixhawk_imu"]/gz_frame_id:<data-string>:L176]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gazebo-1] [1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="robocar"]/link[@name="base_footprint"]/sensor[@name="rplidar_c1"]/gz_frame_id:<data-string>:L204]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[robot_state_publisher-3] [INFO] [1796028189.368226348] [rclcpp]: signal_handler(signum=2)
+[INFO] [cmd_vel_adapter-4]: sending signal 'SIGINT' to process[cmd_vel_adapter-4]
+[INFO] [robot_state_publisher-3]: sending signal 'SIGINT' to process[robot_state_publisher-3]
+[INFO] [parameter_bridge-2]: sending signal 'SIGINT' to process[parameter_bridge-2]
+[INFO] [gazebo-1]: sending signal 'SIGINT' to process[gazebo-1]
+[parameter_bridge-2] [INFO] [1796028189.368407586] [rclcpp]: signal_handler(signum=2)
+[cmd_vel_adapter-4] Traceback (most recent call last):
+[cmd_vel_adapter-4]   File "/work/Robotics_project_ROStics/install/referee_console/lib/referee_console/cmd_vel_adapter", line 33, in <module>
+[cmd_vel_adapter-4]     sys.exit(load_entry_point('referee-console', 'console_scripts', 'cmd_vel_adapter')())
+[cmd_vel_adapter-4]              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+[cmd_vel_adapter-4]   File "/work/Robotics_project_ROStics/build/referee_console/referee_console/cmd_vel_adapter.py", line 62, in main
+[cmd_vel_adapter-4]     node._publish_zero()
+[cmd_vel_adapter-4]     ~~~~~~~~~~~~~~~~~~^^
+[cmd_vel_adapter-4]   File "/work/Robotics_project_ROStics/build/referee_console/referee_console/cmd_vel_adapter.py", line 29, in _publish_zero
+[cmd_vel_adapter-4]     self._pub.publish(Twist())
+[cmd_vel_adapter-4]     ~~~~~~~~~~~~~~~~~^^^^^^^^^
+[cmd_vel_adapter-4]   File "/opt/ros/lyrical/lib/python3.14/site-packages/rclpy/publisher.py", line 67, in publish
+[cmd_vel_adapter-4]     self.__publisher.publish(msg)
+[cmd_vel_adapter-4]     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+[cmd_vel_adapter-4] rclpy._rclpy_pybind11.RCLError: Failed to publish: publisher's context is invalid, at ./src/rcl/publisher.c:427
+[robot_state_publisher-3] [INFO] [1796028189.396351368] [rclcpp]: signal_handler(signum=2)
+[ERROR] [cmd_vel_adapter-4]: process has died [pid 1615, exit code -2, cmd '/work/Robotics_project_ROStics/install/referee_console/lib/referee_console/cmd_vel_adapter --ros-args -r __node:=cmd_vel_adapter --params-file /tmp/launch_params_nyqfbxie'].
+[INFO] [robot_state_publisher-3]: process has finished cleanly [pid 1614]
+[ERROR] [parameter_bridge-2]: process has died [pid 1613, exit code -11, cmd '/opt/ros/lyrical/lib/ros_gz_bridge/parameter_bridge --ros-args --params-file /tmp/launch_params_oj9vss91'].
+[ERROR] [gazebo-1]: process[gazebo-1] failed to terminate '5' seconds after receiving 'SIGINT', escalating to 'SIGTERM'
+[INFO] [gazebo-1]: sending signal 'SIGTERM' to process[gazebo-1]
+[ERROR] [gazebo-1]: process has died [pid 1612, exit code -15, cmd 'ruby /opt/ros/lyrical/opt/gz_tools_vendor/bin/gz sim -r autorace_2026.sdf --force-version 10'].

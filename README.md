@@ -1,0 +1,37 @@
+# Robotics_project_ROStics
+
+Командный проект AutoRace. Корень репозитория служит рабочей папкой ROS 2. Трасса AutoRace 2026 и модель robocar поступают из [virusapex/my_robot](https://github.com/virusapex/my_robot/tree/839f5844ac2348c4a67418f2d875c3a2af0c4ced), ветка `competition`, коммит `839f5844ac2348c4a67418f2d875c3a2af0c4ced`.
+
+## Сборка
+
+Если каталог `src/my_robot` ещё отсутствует, из корня проекта выполни в Ubuntu.
+
+```bash
+mkdir -p src
+git clone --branch competition https://github.com/virusapex/my_robot.git src/my_robot
+git -C src/my_robot checkout --detach 839f5844ac2348c4a67418f2d875c3a2af0c4ced
+```
+
+На машине Даниила зайди из WSL в существующий контейнер с ROS 2 Lyrical.
+
+```bash
+/opt/ros-course-docker/docker -H unix:///run/ros-course-docker.sock exec -it \
+  --user 1000:1000 -e HOME=/work -e ROS_DOMAIN_ID=32 -e ROS2CLI_DISABLE_DAEMON=1 \
+  -e GZ_PARTITION=autorace-demo-test -w /work/Robotics_project_ROStics ros-course-wsl-gpu bash
+```
+
+Для новой среды зависимости пакетов устанавливаются под root из корня workspace через `rosdep install --from-paths src --ignore-src --rosdistro lyrical --skip-keys ament_python -y`. Для запуска нужны Gazebo, `ros_gz_sim`, `ros_gz_bridge` и `xacro`. Для просмотра камеры нужен `rqt_image_view`, для записи PNG нужны `cv_bridge` и Pillow. В указанном контейнере эти зависимости уже есть. Собери и запусти.
+
+```bash
+source /opt/ros/lyrical/setup.bash
+colcon build --symlink-install
+source install/setup.bash
+ros2 launch robot_bringup autorace_2026.launch.py rviz:=false
+```
+
+## Материалы проекта
+
+- [Этап 1 на AutoRace 2026](evidence/stage1/autorace2026/README.md) · команды, результаты и новые кадры.
+- [Первый прогон на AutoRace 2025](evidence/stage1/README.md) · архив исходной проверки.
+- [Вводный план](docs/project/autorace-intro-plan.md) · четыре этапа от проверки камеры до сравнения регуляторов.
+- [План команды](docs/project/autorace-team-plan.md) · направления работы и контрольные точки курса.

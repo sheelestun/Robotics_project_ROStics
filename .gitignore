@@ -1,0 +1,10 @@
+/build/
+/install/
+/log/*
+!/log/README.md
+!/log/actions/
+/log/actions/*
+!/log/actions/*.md
+/src/my_robot/
+__pycache__/
+.pytest_cache/

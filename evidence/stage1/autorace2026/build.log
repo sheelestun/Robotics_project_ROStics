@@ -1,0 +1,82 @@
+## competition...origin/competition
+839f5844ac2348c4a67418f2d875c3a2af0c4ced
+lyrical
+10.5.0
+ros-lyrical-ros-gz-bridge	3.0.9-1resolute.20260817.170928
+ros-lyrical-ros-gz-sim	3.0.9-1resolute.20260812.025049
+/usr/bin/rosdep:6: DeprecationWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html
+  from pkg_resources import load_entry_point
+All system dependencies have been satisfied
+Starting >>> referee_console
+Starting >>> robot_description
+/usr/lib/python3/dist-packages/setuptools/_distutils/dist.py:289: UserWarning: Unknown distribution option: 'tests_require'
+  warnings.warn(msg)
+Finished <<< robot_description [1.45s]
+--- stderr: robot_description
+CMake Deprecation Warning at CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+---
+Finished <<< referee_console [3.17s]
+--- stderr: referee_console
+/usr/lib/python3/dist-packages/setuptools/_distutils/dist.py:289: UserWarning: Unknown distribution option: 'tests_require'
+  warnings.warn(msg)
+---
+Starting >>> robot_bringup
+Finished <<< robot_bringup [1.32s]
+--- stderr: robot_bringup
+CMake Deprecation Warning at CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+---
+
+Summary: 3 packages finished [4.69s]
+  3 packages had stderr output: referee_console robot_bringup robot_description
+referee_console cmd_vel_adapter
+referee_console mission_autorace_2025_referee
+referee_console sim_track_control
+Arguments (pass arguments as '<name>:=<value>'):
+
+    'rviz':
+        Open RViz2.
+        (default: 'true')
+
+    'gz_args':
+        Arguments passed to gz sim.
+        (default: '-r autorace_2026.sdf')
+
+    'gz_version':
+        Gazebo Sim's major version
+        (default: '10')
+
+    'ign_args':
+        Deprecated: Arguments to be passed to Gazebo Sim
+        (default: '')
+
+    'ign_version':
+        Deprecated: Gazebo Sim's major version
+        (default: '')
+
+    'debugger':
+        Run in Debugger
+        (default: 'false')
+
+    'debug_env':
+        Debug environment variables
+        (default: 'false')
+
+    'on_exit_shutdown':
+        Shutdown on gz-sim exit
+        (default: 'false')

@@ -1,0 +1,60 @@
+evidence/stage1/straight/01.png: 848x480 rgb8, sim_stamp_ns=56100000000
+evidence/stage1/straight/02.png: 848x480 rgb8, sim_stamp_ns=56270000000
+evidence/stage1/straight/03.png: 848x480 rgb8, sim_stamp_ns=56435000000
+/clock sim_ns: 56085000000 -> 56090000000
+
+turn x=2.08 y=-2.10 z=0.08 qz=0.38268343 qw=0.92387953
+data: true
+evidence/stage1/turn/01.png: 848x480 rgb8, sim_stamp_ns=78510000000
+evidence/stage1/turn/02.png: 848x480 rgb8, sim_stamp_ns=78675000000
+evidence/stage1/turn/03.png: 848x480 rgb8, sim_stamp_ns=78840000000
+/clock sim_ns: 78485000000 -> 78490000000
+
+exit x=2.19 y=-1.63 z=0.08 qz=0.70710678 qw=0.70710678
+data: true
+evidence/stage1/exit/01.png: 848x480 rgb8, sim_stamp_ns=81610000000
+evidence/stage1/exit/02.png: 848x480 rgb8, sim_stamp_ns=81775000000
+evidence/stage1/exit/03.png: 848x480 rgb8, sim_stamp_ns=81940000000
+/clock sim_ns: 81615000000 -> 81620000000
+
+junction x=2.19 y=-1.24 z=0.08 qz=0.70710678 qw=0.70710678
+data: true
+evidence/stage1/junction/01.png: 848x480 rgb8, sim_stamp_ns=84515000000
+evidence/stage1/junction/02.png: 848x480 rgb8, sim_stamp_ns=84680000000
+evidence/stage1/junction/03.png: 848x480 rgb8, sim_stamp_ns=84845000000
+/clock sim_ns: 84500000000 -> 84505000000
+
+cones x=2.07 y=0.23 z=0.08 qz=0.70710678 qw=0.70710678
+data: true
+evidence/stage1/cones/01.png: 848x480 rgb8, sim_stamp_ns=86960000000
+evidence/stage1/cones/02.png: 848x480 rgb8, sim_stamp_ns=87120000000
+evidence/stage1/cones/03.png: 848x480 rgb8, sim_stamp_ns=87290000000
+/clock sim_ns: 86945000000 -> 86950000000
+
+tunnel x=0.12 y=-2.20 z=0.08 qz=0 qw=1
+data: true
+evidence/stage1/tunnel/01.png: 848x480 rgb8, sim_stamp_ns=89530000000
+evidence/stage1/tunnel/02.png: 848x480 rgb8, sim_stamp_ns=89695000000
+evidence/stage1/tunnel/03.png: 848x480 rgb8, sim_stamp_ns=89860000000
+/clock sim_ns: 89520000000 -> 89525000000
+
+straight x=1.15 y=-2.20 z=0.08 qz=0 qw=1
+data: true
+evidence/stage1/straight/01.png: 848x480 rgb8, sim_stamp_ns=92205000000
+evidence/stage1/straight/02.png: 848x480 rgb8, sim_stamp_ns=92370000000
+evidence/stage1/straight/03.png: 848x480 rgb8, sim_stamp_ns=92535000000
+/clock sim_ns: 92195000000 -> 92200000000
+curve approach x=1.89 y=-2.20 z=0.08 yaw=0.32
+data: true
+evidence/stage1/turn-entry/01.png: 848x480 rgb8, sim_stamp_ns=110915000000
+evidence/stage1/turn-entry/02.png: 848x480 rgb8, sim_stamp_ns=111115000000
+evidence/stage1/turn-entry/03.png: 848x480 rgb8, sim_stamp_ns=111280000000
+/clock sim_ns: 110920000000 -> 110925000000
+curve midpoint x=2.00 y=-2.03 z=0.08 yaw=0.82
+data: true
+evidence/stage1/turn-inner/01.png: 848x480 rgb8, sim_stamp_ns=114050000000
+evidence/stage1/turn-inner/02.png: 848x480 rgb8, sim_stamp_ns=114215000000
+evidence/stage1/turn-inner/03.png: 848x480 rgb8, sim_stamp_ns=114380000000
+/clock sim_ns: 114020000000 -> 114025000000
+reset to launch x=1.15 y=-2.20 z=0.08 yaw=0
+data: true
