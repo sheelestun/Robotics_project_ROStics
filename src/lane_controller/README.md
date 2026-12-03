@@ -24,7 +24,6 @@ ros2 run lane_controller lane_controller --ros-args -p use_sim_time:=true
 - Вход `/camera/image_raw`, `sensor_msgs/msg/Image`, QoS для сенсоров. Имя входа относительное и поддерживает remap.
 - Выход `/lane_controller/debug_image`, `sensor_msgs/msg/Image`, RGB-диагностика с исходной меткой времени.
 - Выход `/lane_controller/status`, `diagnostic_msgs/msg/DiagnosticArray`. Успешная оценка даёт `OK` и `center_x`. При отказе уровень `WARN`, причина в `message`, отсутствующие координаты опускаются. При ошибке формата уровень `ERROR`.
-- Команды движения добавляются на этапе 3.
 
 Настраиваемые ROS-параметры читаются при запуске и применяются к следующим кадрам после допустимого обновления.
 
@@ -33,3 +32,17 @@ ros2 run lane_controller lane_controller --ros-args -p use_sim_time:=true
 - `support_half_height`, `min_support`, `max_stripe_width`, `max_row_step`, `min_lane_width`, `max_lane_width` ограничивают непрерывность и геометрию полос.
 
 [Команды демонстрации](../../USEFULL_ACTIONS_AND_COMMAND.md#детектор-полосы) · [Проверки этапа 2](../../evidence/stage2/README.md)
+
+## P-регулятор
+
+По умолчанию нода только оценивает полосу. Для движения в симуляторе запусти её с параметром `drive_enabled`.
+
+```bash
+ros2 run lane_controller lane_controller --ros-args -p use_sim_time:=true -p drive_enabled:=true
+```
+
+Нода публикует `geometry_msgs/msg/TwistStamped` в `/cmd_vel`. Параметр режима задаётся при запуске. Скорость, коэффициент, предел скорости поворота и таймаут задаются параметрами `linear_speed`, `kp`, `max_angular_speed` и `frame_timeout_s`. Значения по умолчанию — 0,10 м/с, 2,5, 0,80 рад/с и 0,25 с. В статусе кадра доступны нормированная ошибка `p_error` и команды для действительной оценки.
+
+`e = (center_x - target_x) / (width / 2)`. Центр справа даёт положительную ошибку и отрицательную `angular.z`. Центр слева даёт обратный знак. Ненадёжная полоса или просроченная метка кадра сразу обнуляют команду. Если кадры перестали поступать, таймер на монотонных часах продолжает проверку даже при паузе времени симуляции. Статусы режима движения — `waiting_for_frame`, `camera_timeout` и `stale_frame` наряду со статусами детектора.
+
+[Заезд и проверки останова](../../evidence/stage3/README.md)

@@ -46,7 +46,7 @@ colcon test --packages-select lane_controller --python-testing pytest --event-ha
 colcon test-result --test-result-base build/lane_controller --verbose
 ```
 
-Ожидаем семь успешных тестов.
+Ожидаем 16 успешных тестов для детектора и P-регулятора.
 
 Запусти AutoRace в терминале 1, а ноду в терминале 2.
 
@@ -73,3 +73,21 @@ ros2 param get /lane_controller sample_y
 ```
 
 Корректный HSV-порог принимается и следующий кадр даёт `ok`. Строка 0,95 вне ROI отклоняется. Сохраняется 0,53. [Команды для живого отказа и возврата](evidence/stage2/README.md)
+
+## P-регулятор
+
+После запуска AutoRace поставь робота на старт короткого участка из терминала проверки.
+
+```bash
+gz service -s /world/autorace_2026/set_pose/blocking \
+  --reqtype gz.msgs.Pose --reptype gz.msgs.Boolean --timeout 5000 \
+  -r "name:'robocar' position:{x:0.70 y:-1.74 z:0.043} orientation:{w:1}"
+```
+
+Из отдельного терминала запусти режим управления.
+
+```bash
+ros2 run lane_controller lane_controller --ros-args -p use_sim_time:=true -p drive_enabled:=true
+```
+
+Робот начнёт движение при надёжной полосе. Наблюдай `ros2 topic echo /cmd_vel` и `ros2 topic echo /lane_controller/status`. Заверши ручной прогон после выхода на прямую, перед первым порогом. Для остановки точно на выходе и проверок камеры используй [автоматический сценарий](evidence/stage3/README.md#повтор-проверки).
