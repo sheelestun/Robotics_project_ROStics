@@ -1,0 +1,13 @@
+lane_controller:
+  ros__parameters:
+    use_sim_time: true
+    drive_enabled: true
+    kp: 2.5
+    ki: 0.20
+    kd: 0.0
+    derivative_tau_s: 0.12
+    integral_limit: 0.8
+    linear_speed: 0.10
+    max_angular_speed: 0.80
+    frame_timeout_s: 0.25
+    sample_y: 0.53

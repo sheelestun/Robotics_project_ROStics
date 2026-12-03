@@ -46,7 +46,7 @@ colcon test --packages-select lane_controller --python-testing pytest --event-ha
 colcon test-result --test-result-base build/lane_controller --verbose
 ```
 
-Ожидаем 16 успешных тестов для детектора и P-регулятора.
+Ожидаем 23 успешных теста для детектора и регулятора.
 
 Запусти AutoRace в терминале 1, а ноду в терминале 2.
 
@@ -91,3 +91,15 @@ ros2 run lane_controller lane_controller --ros-args -p use_sim_time:=true -p dri
 ```
 
 Робот начнёт движение при надёжной полосе. Наблюдай `ros2 topic echo /cmd_vel` и `ros2 topic echo /lane_controller/status`. Заверши ручной прогон после выхода на прямую, перед первым порогом. Для остановки точно на выходе и проверок камеры используй [автоматический сценарий](evidence/stage3/README.md#повтор-проверки).
+
+
+## Сравнение P, PD, PI и PID
+
+Собери workspace, запусти трассу и мост поз. Для одиночного заезда с базовым или выбранным профилем используй скрипт проверки.
+
+```bash
+python3 evidence/stage3/verify.py route --params-file src/lane_controller/config/p.yaml
+python3 evidence/stage3/verify.py route --params-file src/lane_controller/config/selected.yaml
+```
+
+В конце ожидается `reached_exit=True`. Передача управления, запись графика, видео и полное сравнение описаны в [этапе 4](evidence/stage4/README.md).

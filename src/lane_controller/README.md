@@ -46,3 +46,15 @@ ros2 run lane_controller lane_controller --ros-args -p use_sim_time:=true -p dri
 `e = (center_x - target_x) / (width / 2)`. Центр справа даёт положительную ошибку и отрицательную `angular.z`. Центр слева даёт обратный знак. Ненадёжная полоса или просроченная метка кадра сразу обнуляют команду. Если кадры перестали поступать, таймер на монотонных часах продолжает проверку даже при паузе времени симуляции. Статусы режима движения — `waiting_for_frame`, `camera_timeout` и `stale_frame` наряду со статусами детектора.
 
 [Заезд и проверки останова](../../evidence/stage3/README.md)
+
+
+## P, PD, PI и PID
+
+Общая команда `angular.z = clamp(-(kp * e + ki * integral + kd * derivative))`. При нулевых `ki` и `kd` получается базовый P. Для производной используется интервал между метками соседних кадров и фильтр с параметром `derivative_tau_s`. Интеграл ограничивается параметром `integral_limit` и не увеличивает насыщение выхода. Потеря полосы, останов по кадрам и смена настроек сбрасывают историю. В диагностике доступны `control_dt_s`, `integral_error` и `derivative_error`.
+
+```bash
+ros2 run lane_controller lane_controller --ros-args \
+  --params-file "$(ros2 pkg prefix lane_controller)/share/lane_controller/config/p.yaml"
+```
+
+Эта конфигурация включает управление и использует время симуляции. Для выбранного профиля укажи `selected.yaml` в той же папке. [Сравнение профилей и команды проверки](../../evidence/stage4/README.md)

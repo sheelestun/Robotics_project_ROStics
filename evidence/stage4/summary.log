@@ -1,0 +1,8 @@
+P 3/3 completed RMS e median=0.034203 yaw variation/s median=0.017281
+  With no camera timeout: 2 runs, median RMS e=0.034189
+PD 3/3 completed RMS e median=0.034219 yaw variation/s median=0.020167
+  With no camera timeout: 2 runs, median RMS e=0.034210
+PI 3/3 completed RMS e median=0.023770 yaw variation/s median=0.020782
+  With no camera timeout: 2 runs, median RMS e=0.023747
+PID 3/3 completed RMS e median=0.027057 yaw variation/s median=0.021057
+  With no camera timeout: 1 runs, median RMS e=0.023624

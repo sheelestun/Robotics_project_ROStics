@@ -36,6 +36,8 @@ class Monitor(Node):
         self.cmd = None
         self.status = ''
         self.values = {}
+        self.capture_recovery = False
+        self.recovery = None
         self.speed = None
         self.relay = False
         self.frames = 0
@@ -85,6 +87,8 @@ class Monitor(Node):
     def status_cb(self, msg):
         self.status = msg.status[0].message
         self.values = {v.key: v.value for v in msg.status[0].values}
+        if self.capture_recovery and self.recovery is None and self.status == 'ok':
+            self.recovery = self.values
 
     def odom_cb(self, msg):
         self.speed = msg.twist.twist.linear.x
@@ -93,32 +97,50 @@ class Monitor(Node):
         x, y, yaw = self.pose or (float('nan'),) * 3
         v, omega = self.cmd or (float('nan'),) * 2
         return (f'{self.t:.3f},{x:.5f},{y:.5f},{yaw:.5f},{self.status},'
-                f'{self.values.get("p_error", "")},{v:.6f},{omega:.6f},{self.speed}')
+                f'{self.values.get("p_error", "")},{v:.6f},{omega:.6f},{self.speed},'
+                f'{self.values.get("control_dt_s", "")},{self.values.get("integral_error", "")},'
+                f'{self.values.get("derivative_error", "")}')
 
 
 def main():
     parser = ArgumentParser()
     parser.add_argument('scenario', choices=('route', 'straight', 'lost', 'stale', 'missing'))
-    parser.add_argument('--kp', default=2.5, type=float)
-    parser.add_argument('--speed', default=0.10, type=float)
-    parser.add_argument('--sample-y', default=0.53, type=float)
+    parser.add_argument('--params-file')
+    parser.add_argument('--kp', type=float)
+    parser.add_argument('--ki', type=float)
+    parser.add_argument('--kd', type=float)
+    parser.add_argument('--speed', type=float)
+    parser.add_argument('--sample-y', type=float)
     parser.add_argument('--x', default=0.70, type=float)
     parser.add_argument('--y', default=-1.74, type=float)
     parser.add_argument('--yaw', default=0.0, type=float)
+    parser.add_argument('--check-reset', action='store_true')
     parser.add_argument('--expect-sign', type=int, choices=(-1, 1))
     parser.add_argument('--sim-seconds', default=27.0, type=float)
     args = parser.parse_args()
+    if args.check_reset and args.scenario != 'lost':
+        parser.error('--check-reset requires the lost scenario')
     set_pose(args.x, args.y, args.yaw)
-    rclpy.init(args=[
-        '--ros-args', '-p', 'use_sim_time:=true', '-p', 'drive_enabled:=true',
-        '-p', f'kp:={args.kp}', '-p', f'linear_speed:={args.speed}',
-        '-p', f'sample_y:={args.sample_y}', '-r', '/camera/image_raw:=/stage3/camera',
-    ])
+    ros_args = ['--ros-args']
+    if args.params_file:
+        ros_args.extend(['--params-file', args.params_file])
+    overrides = {
+        'use_sim_time': 'true', 'drive_enabled': 'true', 'kp': args.kp, 'ki': args.ki,
+        'kd': args.kd, 'linear_speed': args.speed, 'sample_y': args.sample_y,
+    }
+    for name, value in overrides.items():
+        if value is not None:
+            ros_args.extend(['-p', f'{name}:={value}'])
+    ros_args.extend(['-r', '/camera/image_raw:=/stage3/camera'])
+    rclpy.init(args=ros_args)
     monitor = Monitor()
     node = LaneController()
     executor = SingleThreadedExecutor()
     executor.add_node(monitor)
     executor.add_node(node)
+    params = ('kp', 'ki', 'kd', 'derivative_tau_s', 'integral_limit', 'linear_speed',
+              'max_angular_speed', 'frame_timeout_s', 'sample_y')
+    print('# ' + ' '.join(f'{name}={node.get_parameter(name).value}' for name in params), flush=True)
 
     def wait_for(predicate, seconds=5):
         deadline = monotonic() + seconds
@@ -127,7 +149,7 @@ def main():
         if not predicate():
             raise RuntimeError('Timed out waiting for expected simulator/controller state')
 
-    print('clock,x,y,yaw,status,error,v_cmd,w_cmd,v_odom', flush=True)
+    print('clock,x,y,yaw,status,error,v_cmd,w_cmd,v_odom,frame_dt,integral,derivative', flush=True)
     try:
         wait_for(lambda: monitor.t > 0 and monitor.pose is not None
                  and monitor.cmd == (0.0, 0.0) and monitor.publisher.get_subscription_count() > 0)
@@ -198,6 +220,15 @@ def main():
             print(f'# rest_delta_x={delta_x:.6f} rest_delta_y={delta_y:.6f}', flush=True)
             if abs(delta_x) > 0.002 or abs(delta_y) > 0.002:
                 raise RuntimeError('The robot continued moving after the stop')
+            if args.check_reset:
+                monitor.capture_recovery = True
+                set_pose(args.x, args.y, args.yaw)
+                wait_for(lambda: monitor.recovery is not None)
+                keys = ('control_dt_s', 'integral_error', 'derivative_error')
+                state = {key: float(monitor.recovery[key]) for key in keys}
+                print('# recovered ' + ' '.join(f'{key}={value}' for key, value in state.items()), flush=True)
+                if any(state.values()):
+                    raise RuntimeError('The first usable frame retained controller history')
     finally:
         monitor.relay = False
         executor.remove_node(node)

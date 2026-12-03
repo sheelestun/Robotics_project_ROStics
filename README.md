@@ -41,6 +41,7 @@ ros2 launch robot_bringup autorace_2026.launch.py rviz:=false
 ## Материалы проекта
 
 - [Этап 1 на AutoRace 2026](evidence/stage1/autorace2026/README.md) · команды, результаты и новые кадры.
+- [Этап 4](evidence/stage4/README.md) · сравнение P, PD, PI и PID, график и видео.
 - [Этап 3](evidence/stage3/README.md) · базовый P-регулятор, контрольный заезд и останов.
 - [Этап 2](evidence/stage2/README.md) · детектор полосы, маски, тесты и живой отказ.
 - [Первый прогон на AutoRace 2025](evidence/stage1/README.md) · архив исходной проверки.

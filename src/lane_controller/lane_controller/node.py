@@ -15,7 +15,7 @@ from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Image
 from std_msgs.msg import Header
 
-from .control import DriveConfig, fresh_frame, p_command
+from .control import DriveConfig, PIDController, fresh_frame
 from .detector import DetectorConfig, detect_lane
 from .visualization import render_debug
 
@@ -32,6 +32,7 @@ class LaneController(Node):
         initial = [self.get_parameter(name) for name in defaults]
         self._config = self._reconfigure(DetectorConfig(), initial)
         self._drive = self._reconfigure(DriveConfig(), initial)
+        self._controller = PIDController()
         enabled = self.declare_parameter(
             'drive_enabled', False, ParameterDescriptor(read_only=True)
         ).value
@@ -67,8 +68,11 @@ class LaneController(Node):
         return SetParametersResult(successful=True)
 
     def _apply_parameters(self, parameters) -> None:
-        self._config = self._reconfigure(self._config, parameters)
-        self._drive = self._reconfigure(self._drive, parameters)
+        detector = self._reconfigure(self._config, parameters)
+        drive = self._reconfigure(self._drive, parameters)
+        if detector != self._config or drive != self._drive:
+            self._controller.reset()
+        self._config, self._drive = detector, drive
 
     def _on_image(self, image: Image) -> None:
         receipt_ns = monotonic_ns()
@@ -94,11 +98,14 @@ class LaneController(Node):
                 reason = 'stale_frame'
                 level = DiagnosticStatus.WARN
             elif estimate.valid:
-                error, linear, angular = p_command(
-                    estimate.center_x, estimate.target_x, image.width, self._drive
+                sample = self._controller.update(
+                    estimate.center_x, estimate.target_x, image.width, stamp_ns, self._drive
                 )
-                values.update(p_error=error, command_linear_x=linear, command_angular_z=angular)
-                self._send_command(linear, angular)
+                values.update(
+                    p_error=sample.error, command_linear_x=sample.linear, command_angular_z=sample.angular,
+                    control_dt_s=sample.dt, integral_error=sample.integral, derivative_error=sample.derivative,
+                )
+                self._send_command(sample.linear, sample.angular)
             else:
                 self.stop()
         self._publish_status(image.header, level, reason, values)
@@ -145,6 +152,7 @@ class LaneController(Node):
             self._cmd.publish(command)
 
     def stop(self) -> None:
+        self._controller.reset()
         self._send_command(0.0, 0.0)
 
     def _publish_status(self, header: Header, level: int, reason: str, values: dict) -> None:

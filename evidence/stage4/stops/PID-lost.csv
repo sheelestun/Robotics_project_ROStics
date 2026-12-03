@@ -1,0 +1,9 @@
+# kp=2.5 ki=0.2 kd=0.16 derivative_tau_s=0.12 integral_limit=0.8 linear_speed=0.1 max_angular_speed=0.8 frame_timeout_s=0.25 sample_y=0.53
+clock,x,y,yaw,status,error,v_cmd,w_cmd,v_odom,frame_dt,integral,derivative
+# zero_before_first_frame=True
+340.485,-1.42000,-1.74000,-0.00000,ok,-0.0125,0.100000,0.031250,0.0,0.0,0.0,0.0
+341.285,-1.34782,-1.73932,0.01341,ok,-0.0015625,0.100000,0.002896,0.10000000000029985,0.066,-0.004645312500000001,0.012122955255989894
+341.950,1.86347,-1.61763,0.60000,yellow_missing,,0.000000,0.000000,0.012250000076541312,,,
+342.588,1.86514,-1.61648,0.60000,yellow_missing,,0.000000,0.000000,0.0,,,
+# rest_delta_x=0.000000 rest_delta_y=0.000000
+# recovered control_dt_s=0.0 integral_error=0.0 derivative_error=0.0
