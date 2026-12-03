@@ -1,0 +1,166 @@
+[create-5] [INFO] [1796028833.873953009] [ros_gz_sim]: Entity creation successful.
+/lane_controller
+  Subscribers:
+    /camera/image_raw: sensor_msgs/msg/Image
+    /clock: rosgraph_msgs/msg/Clock
+  Publishers:
+    /lane_controller/debug_image: sensor_msgs/msg/Image
+    /lane_controller/status: diagnostic_msgs/msg/DiagnosticArray
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+    /rosout: rcl_interfaces/msg/Log
+  Service Servers:
+    /lane_controller/describe_parameters: rcl_interfaces/srv/DescribeParameters
+    /lane_controller/get_parameter_types: rcl_interfaces/srv/GetParameterTypes
+    /lane_controller/get_parameters: rcl_interfaces/srv/GetParameters
+    /lane_controller/get_type_description: type_description_interfaces/srv/GetTypeDescription
+    /lane_controller/list_parameters: rcl_interfaces/srv/ListParameters
+    /lane_controller/set_parameters: rcl_interfaces/srv/SetParameters
+    /lane_controller/set_parameters_atomically: rcl_interfaces/srv/SetParametersAtomically
+  Service Clients:
+
+  Action Servers:
+
+  Action Clients:
+
+Type: geometry_msgs/msg/TwistStamped
+
+Publisher count: 0
+
+Subscription count: 1
+
+Node name: cmd_vel_adapter
+Node namespace: /
+Topic type: geometry_msgs/msg/TwistStamped
+Topic type hash: RIHS01_5f0fcd4f81d5d06ad9b4c4c63e3ea51b82d6ae4d0558f1d475229b1121db6f64
+Endpoint type: SUBSCRIPTION
+GID: 01.10.31.13.95.7a.54.be.a2.36.39.79.00.00.2c.04
+QoS profile:
+  Reliability: RELIABLE
+  History (Depth): KEEP_LAST (10)
+  Durability: VOLATILE
+  Lifespan: Infinite
+  Deadline: Infinite
+  Liveliness: AUTOMATIC
+  Liveliness lease duration: Infinite
+
+Factory parameters, launch pose
+header:
+  stamp:
+    sec: 158
+    nanosec: 269000000
+  frame_id: camera_optical_frame
+status:
+- level: "\0"
+  name: 'lane_controller: lane'
+  message: ok
+  hardware_id: camera_optical_frame
+  values:
+  - key: sample_y
+    value: '254'
+  - key: target_x
+    value: '320'
+  - key: yellow_x
+    value: '131'
+  - key: white_x
+    value: '501'
+  - key: center_x
+    value: '316.0'
+---
+1280
+---
+960
+---
+Set a valid HSV interval and process a live frame
+Set parameter successful
+header:
+  stamp:
+    sec: 167
+    nanosec: 377000000
+  frame_id: camera_optical_frame
+status:
+- level: "\0"
+  name: 'lane_controller: lane'
+  message: ok
+  hardware_id: camera_optical_frame
+  values:
+  - key: sample_y
+    value: '254'
+  - key: target_x
+    value: '320'
+  - key: yellow_x
+    value: '131'
+  - key: white_x
+    value: '501'
+  - key: center_x
+    value: '316.0'
+---
+Set parameter successful
+header:
+  stamp:
+    sec: 171
+    nanosec: 6000000
+  frame_id: camera_optical_frame
+status:
+- level: "\0"
+  name: 'lane_controller: lane'
+  message: ok
+  hardware_id: camera_optical_frame
+  values:
+  - key: sample_y
+    value: '254'
+  - key: target_x
+    value: '320'
+  - key: yellow_x
+    value: '131'
+  - key: white_x
+    value: '501'
+  - key: center_x
+    value: '316.0'
+---
+Reject a sample row outside ROI
+Setting parameter failed: Expected roi_y_min < sample_y < roi_y_max within [0, 1]
+Double value is: 0.53
+Turn without yellow boundary
+data: true
+header:
+  stamp:
+    sec: 177
+    nanosec: 540000000
+  frame_id: camera_optical_frame
+status:
+- level: "\x01"
+  name: 'lane_controller: lane'
+  message: yellow_missing
+  hardware_id: camera_optical_frame
+  values:
+  - key: sample_y
+    value: '254'
+  - key: target_x
+    value: '320'
+  - key: white_x
+    value: '434'
+---
+Restore launch pose
+data: true
+header:
+  stamp:
+    sec: 180
+    nanosec: 444000000
+  frame_id: camera_optical_frame
+status:
+- level: "\0"
+  name: 'lane_controller: lane'
+  message: ok
+  hardware_id: camera_optical_frame
+  values:
+  - key: sample_y
+    value: '254'
+  - key: target_x
+    value: '320'
+  - key: yellow_x
+    value: '131'
+  - key: white_x
+    value: '501'
+  - key: center_x
+    value: '316.0'
+---

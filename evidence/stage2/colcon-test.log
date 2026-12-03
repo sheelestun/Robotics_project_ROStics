@@ -1,0 +1,16 @@
+Starting >>> lane_controller
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.0.2, pluggy-1.6.0
+cachedir: /work/Robotics_project_ROStics/build/lane_controller/.pytest_cache
+rootdir: /work/Robotics_project_ROStics/src/lane_controller
+plugins: ament_mypy-0.20.6, ament_copyright-0.20.6, ament_lint-0.20.6, ament_pep257-0.20.6, launch_testing-3.9.8, ament_flake8-0.20.6, launch_testing_ros-0.29.9, ament_xmllint-0.20.6, typeguard-4.4.4, colcon-core-0.21.1
+collected 7 items
+
+test/test_detector.py .......                                            [100%]
+
+- generated xml file: /work/Robotics_project_ROStics/build/lane_controller/pytest.xml -
+============================== 7 passed in 1.07s ===============================
+Finished <<< lane_controller [3.14s]
+
+Summary: 1 package finished [3.61s]
+Summary: 7 tests, 0 errors, 0 failures, 0 skipped

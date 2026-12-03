@@ -29,9 +29,19 @@ source install/setup.bash
 ros2 launch robot_bringup autorace_2026.launch.py rviz:=false
 ```
 
+## Работа в команде
+
+Каждый участник и его агент начинают с [AGENTS.md](AGENTS.md), затем открывают [проверенные приёмы](AGENT_SKILLS.md) и [команды демонстрации](USEFULL_ACTIONS_AND_COMMAND.md).
+
+- `src/` · командные ROS-пакеты. В `src/lane_controller/` код детектора, ROS-адаптер, тесты и описание интерфейса. `src/my_robot/` — локальный клон зависимости.
+- `docs/project/` · план введения и направления команды.
+- `evidence/stageN/` · входные кадры, диагностические PNG, результаты и команды повторения.
+- `log/actions/` · журнал действий команды и агентов по [общему формату](log/README.md). При продолжении чужой задачи проверь последние записи и состояние ветки.
+
 ## Материалы проекта
 
 - [Этап 1 на AutoRace 2026](evidence/stage1/autorace2026/README.md) · команды, результаты и новые кадры.
+- [Этап 2](evidence/stage2/README.md) · детектор полосы, маски, тесты и живой отказ.
 - [Первый прогон на AutoRace 2025](evidence/stage1/README.md) · архив исходной проверки.
 - [Вводный план](docs/project/autorace-intro-plan.md) · четыре этапа от проверки камеры до сравнения регуляторов.
 - [План команды](docs/project/autorace-team-plan.md) · направления работы и контрольные точки курса.

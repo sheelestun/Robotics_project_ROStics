@@ -1,0 +1,8 @@
+.......                                                                  [100%]
+7 passed in 1.50s
+straight
+{"valid": true, "reason": "ok", "sample_y": 254, "target_x": 320, "yellow_x": 131, "white_x": 501, "center_x": 316.0}
+turn-inner
+{"valid": true, "reason": "ok", "sample_y": 254, "target_x": 320, "yellow_x": 117, "white_x": 531, "center_x": 324.0}
+turn
+{"valid": false, "reason": "yellow_missing", "sample_y": 254, "target_x": 320, "yellow_x": null, "white_x": 434, "center_x": null}
