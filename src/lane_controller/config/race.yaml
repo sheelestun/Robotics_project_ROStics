@@ -1,0 +1,7 @@
+race:
+  ros__parameters:
+    sprint: 0.37
+    cruise: 0.28
+    zigzag: 0.215
+    slalom: 0.195
+    parking: 0.18
