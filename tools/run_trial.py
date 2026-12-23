@@ -1,5 +1,6 @@
 """Run a fresh Gazebo trial. Only this test process has referee and ground-truth access."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import json
 from math import atan2, cos, hypot
@@ -91,6 +92,11 @@ class Trial(Node):
                    free=self.info['free'], est_x=float(self.info['x']), est_y=float(self.info['y']),
                    est_yaw=float(self.info['yaw']))
         if t - self.last_log >= 2.0 or not self.rows or self.rows[-1]['state'] != self.state:
+            if self.state == 'WAIT_GREEN':
+                led = self.frame[188:196, 194:208].astype('int16')
+                b, g, r = cv2.split(led)
+                print('signal', self.light, int((g - r).max()),
+                      int(((g > 180) & (g - r > 48) & (g - b > 15)).sum()))
             print(f"sample {t:.2f} {self.state} {x:.3f} {y:.3f} {yaw:.3f} "
                   f"estimate {row['est_x']:.3f} {row['est_y']:.3f} "
                   f"drive {self.cmd[0]:.3f} {self.cmd[1]:.3f} {row['reason']}", flush=True)
@@ -110,16 +116,33 @@ class Trial(Node):
         end = self.now() + seconds
         self.spin_until(lambda: self.now() >= end)
 
-    def run(self, first, occupied, rng):
+    def change(self, action, *args):
+        # Keep collecting pose samples during the referee's blocking services.
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(action, *args)
+            self.spin_until(future.done)
+            future.result()
+
+    def run(self, first, occupied, rng, factor):
         self.spin_until(self.ready, 120)
         if self.state != 'WAIT_GREEN' or hypot(self.pose[0] + 1.42, self.pose[1] + 1.74) > 0.025:
             raise RuntimeError(f'Unexpected start {self.state} {self.pose}')
-        set_layout(first, occupied)
+        if factor is not None:
+            reply = subprocess.check_output([
+                'gz', 'service', '-s', '/world/autorace_2026/set_physics',
+                '--reqtype', 'gz.msgs.Physics', '--reptype', 'gz.msgs.Boolean',
+                '--timeout', '5000', '-r', f'real_time_factor: {factor}',
+            ], text=True)
+            if 'data: true' not in reply:
+                raise RuntimeError(reply)
+            print('Gazebo wall-clock pacing factor', factor)
+        self.change(set_layout, first, occupied)
+        self.rows.clear()
         self.wait(rng.uniform(1, 3))
-        set_light('yellow')
+        self.change(set_light, 'yellow')
         self.light = 'yellow'
         self.wait(rng.uniform(2, 4))
-        set_light('green')
+        self.change(set_light, 'green')
         self.light = 'green'
         start = self.now()
         hold = None
@@ -143,7 +166,7 @@ class Trial(Node):
             elif hold is None:
                 hold = self.now()
             elif self.gate == 'closed' and self.now() - hold >= 3.5:
-                set_gate('open')
+                self.change(set_gate, 'open')
                 self.gate = 'open'
             if self.state == 'DONE':
                 self.wait(1.5)
@@ -169,6 +192,8 @@ def main():
     parser.add_argument('--seed', type=int)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--gui', action='store_true')
+    parser.add_argument('--real-time-factor', type=float,
+                        help='Pace rendering on slow CPUs. All timing uses the simulated clock.')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     rng = random.Random(args.seed)
@@ -193,11 +218,11 @@ def main():
     try:
         for command in (run, bridge):
             processes.append(subprocess.Popen(command, start_new_session=True))
-        trial.run(first, occupied, rng)
+        trial.run(first, occupied, rng, args.real_time_factor)
     finally:
         for process in processes:
             if process.poll() is None:
-                os.killpg(process.pid, signal.SIGINT)
+                process.send_signal(signal.SIGINT)
         trial.save()
         trial.destroy_node()
         rclpy.try_shutdown()

@@ -10,11 +10,15 @@ from .course import BAY_X, BLOCK_X, BLOCK_Y, START, angle_error
 def green_light(rgb):
     """Test the projected LED cluster at the fixed 2026 start pose."""
     h, w = rgb.shape[:2]
-    region = rgb[round(h * .35):round(h * .44), round(w * .277):round(w * .353)]
+    # The green lens is at (200, 191), with red/yellow directly above it.
+    # Restrict the veto to those lenses: the road also contains yellow tape.
+    region = rgb[round(h * 177 / 480):round(h * 196 / 480),
+                 round(w * 194 / 640):round(w * 208 / 640)]
     red, green, blue = region.transpose(2, 0, 1).astype(np.int16)
-    lit = (green > 185) & (green - red > 52) & (green - blue > 15)
-    stop = (red > 200) & (red - blue > 65)
-    return np.count_nonzero(lit) >= 2 and np.count_nonzero(stop) < 2
+    split = round(h * 11 / 480)
+    lit = (green > 180) & (green - red > 48) & (green - blue > 15)
+    stop = (red > 195) & (red - blue > 65) & (red >= green - 12)
+    return np.count_nonzero(lit[split:]) >= 2 and np.count_nonzero(stop[:split]) < 2
 
 
 def laser_points(ranges, start, step, near, far):
