@@ -53,18 +53,14 @@ jobs:
           colcon build --symlink-install
           source install/setup.bash
           python3 -m pytest -q src/lane_controller/test
-      - name: Check Gazebo sensors
+      - name: Run a full Gazebo trial
         run: |
           source /opt/ros/lyrical/setup.bash
           source install/setup.bash
-          ros2 launch robot_bringup autorace_2026.launch.py rviz:=false \
-            gz_args:='-r -s --headless-rendering autorace_2026.sdf' &
-          launch_pid=$!
-          trap 'kill -INT "$launch_pid" || true' EXIT
-          python3 -u tools/check_course_sensors.py --ros-args -p use_sim_time:=true
+          python3 -u tools/run_trial.py --first right --occupied left --seed 23 --output trial
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: stationary-sensors
-          path: probe
+          name: trial-right-left
+          path: trial
           retention-days: 7
