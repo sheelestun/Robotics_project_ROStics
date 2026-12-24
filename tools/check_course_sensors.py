@@ -10,13 +10,17 @@ import numpy as np
 from referee_console.sim_track_control import set_gate, set_layout, set_light
 import rclpy
 from rclpy.node import Node
+from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Image, Imu, LaserScan
 
 
 class Probe(Node):
     def __init__(self):
-        super().__init__('stationary_sensor_probe')
+        super().__init__(
+            'stationary_sensor_probe',
+            parameter_overrides=[Parameter('use_sim_time', value=True)],
+        )
         self.image = self.scan = self.imu = None
         self.bridge = CvBridge()
         self.create_subscription(Image, '/camera/image_raw', self.on_image, qos_profile_sensor_data)

@@ -46,7 +46,7 @@ colcon test --packages-select lane_controller --python-testing pytest --event-ha
 colcon test-result --test-result-base build/lane_controller --verbose
 ```
 
-Ожидаем 23 успешных теста для детектора и регулятора.
+Ожидаем 32 успешных теста для детектора, регулятора и полного маршрута.
 
 Запусти AutoRace в терминале 1, а ноду в терминале 2.
 
