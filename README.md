@@ -1,5 +1,6 @@
 # Robotics_project_ROStics
 
+**Физический робот** · [Подключение, запуск, остановка, результаты стенда и передача в новый чат](README_ROBOT.md)
 Командный проект AutoRace. Корень репозитория служит рабочей папкой ROS 2. Трасса AutoRace 2026 и модель robocar поступают из [virusapex/my_robot](https://github.com/virusapex/my_robot/tree/6422b6f069e86c0125b67d6358e99c36fb731168), ветка `competition`, коммит `6422b6f069e86c0125b67d6358e99c36fb731168`. Эту ревизию использует CI полного круга.
 
 ## Сборка
