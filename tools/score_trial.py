@@ -14,6 +14,9 @@ class Trace:
         self.draw = json.loads((folder / 'layout.json').read_text())
         with (folder / 'trajectory.csv').open() as stream:
             self.rows = list(csv.DictReader(stream))
+        self.prepare()
+
+    def prepare(self):
         if len(self.rows) < 2:
             raise ValueError('Missing trajectory')
         for key in ('t', 'x', 'y', 'yaw', 'v', 'w', 'cmd_v', 'cmd_w'):

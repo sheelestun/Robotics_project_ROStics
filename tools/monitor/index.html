@@ -4,7 +4,7 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1280px;padding:3vw;background:#091117;color:#eef6fa;font:16px system-ui;--mint:#63efcb}header,section,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 h1,h2,p{margin:0}h1{font-size:25px;letter-spacing:-1px}h2{font-size:17px}small,span{color:#a1b6c4;font-size:14px}b,output{color:var(--mint)}section,article{background:#101e28;border:1px solid #273a46;border-radius:16px;padding:18px}section,main,footer{margin:18px 0}main{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}section strong{display:block;font:600 19px monospace;margin-top:6px}
-figure{margin:14px 0 0;background:#050d12;display:grid;place-items:center;aspect-ratio:4/3;border-radius:9px;overflow:hidden}figure>*{grid-area:1/1}img,canvas{width:100%;display:block}canvas{max-width:88%;margin:auto}button,.file{font:inherit;background:#203744;color:white;border:1px solid #345363;padding:8px 13px;border-radius:9px;cursor:pointer}button:hover,.file:hover{border-color:var(--mint)}output{font:bold 30px monospace}progress{width:100%;accent-color:var(--mint);height:9px;margin:15px 0}#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:7px}#list label{display:flex;align-items:center;padding:10px;background:#172b36;border-radius:7px;cursor:pointer;font-size:14px}input{accent-color:var(--mint);margin-right:9px}label b{margin-left:auto}label:has(:checked){outline:1px solid var(--mint)}.warn{color:#ffb284}footer{justify-content:start} @media(max-width:740px){main{grid-template-columns:1fr}section div{width:45%}article{padding:12px}}
+figure{margin:14px 0 0;background:#050d12;display:grid;place-items:center;aspect-ratio:4/3;border-radius:9px;overflow:hidden}figure>*{grid-area:1/1}img,canvas{width:100%;display:block}canvas{max-width:88%;margin:auto}button,.file{font:inherit;background:#203744;color:white;border:1px solid #345363;padding:8px 13px;border-radius:9px;cursor:pointer}button:hover,.file:hover{border-color:var(--mint)}output{font:bold 30px monospace}progress{width:100%;accent-color:var(--mint);height:9px;margin:15px 0}#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:7px}#list div{display:flex;align-items:center;padding:10px;background:#172b36;border-radius:7px;font-size:14px}input{accent-color:var(--mint);margin-right:9px}div b{margin-left:auto}label:has(:checked){outline:1px solid var(--mint)}.warn{color:#ffb284}footer{justify-content:start} @media(max-width:740px){main{grid-template-columns:1fr}section div{width:45%}article{padding:12px}}
 </style>
 <header><h1><b>///</b> ROStics <span> / AutoRace 2026</span></h1><small id="live">Подключение…</small></header>
 <section>
@@ -18,10 +18,10 @@ figure{margin:14px 0 0;background:#050d12;display:grid;place-items:center;aspect
 <figure><span id="hint">Ждём кадр…</span><img id="photo" alt=""></figure></article>
 <article><div class="row"><h2>Лидар</h2><button id="zoom">Радиус 4 м</button></div>
 <canvas id="radar" width="640" height="640"></canvas><div class="row"><span id="returns"></span><span>↑ ось X лидара</span></div></article></main>
-<article><div class="row"><h2>Зачёт заезда</h2><span id="source"></span><output id="score"></output></div>
+<article><div class="row"><h2>Автооценка заезда</h2><span id="source"></span><output id="score"></output></div>
 <progress max="50" id="bar"></progress><div id="list"></div>
-<footer><label class="file">Открыть score.json<input hidden type="file" id="file" accept=".json"></label><button id="save">Скачать результат</button><button id="reset">Новый заезд</button></footer>
-<small>Отмечайте выполненные задания вручную. Отметки хранятся в этом браузере. Импорт заменяет текущую оценку.</small></article>
+<footer><button id="save" disabled>Скачать результат</button><small id="details"></small></footer>
+<small>Оценка по EKF, камере и лидару. Стартовая поза фиксируется при включении привода на линии старта. Прочерк означает, что данных пока недостаточно. Для светофора оставьте камеру включённой.</small></article>
 <script>
 const $=id=>document.getElementById(id)
 let radius=4, paused=false, frameURL
@@ -53,7 +53,7 @@ async function state(){
  $('arm').textContent=s?(s[1]?'ARMED':'Disarmed'):'—'
  $('arm').className=s?.[1]?'warn':''
  for(const [id,x] of [['speed',d?.speed?.[0]],['yaw',d?.speed?.[1]],['cmd',d?.cmd?.[0]]])$(id).textContent=x?.toFixed(3)??'—'
- plot(d?.scan);setTimeout(state,250)
+ render(d?.race);plot(d?.scan);setTimeout(state,250)
 }
 async function camera(){
  let blob
@@ -70,32 +70,22 @@ const tasks=[
  ['block_1','Блок 1',3],['block_2','Блок 2',3],['block_3','Блок 3',3],
  ['free_bay','Свободное место',2],['parking','Парковка',5],['exit','Выезд',2],
  ['stop_line','Стоп-линия',4],['barrier','Шлагбаум',4],['finish','Финиш',3],['final_stop','Остановка',2]]
-let result={}
-function render(points={},source='Ручная оценка'){
+let result
+function render(r){
+ result=r
+ $('save').disabled=r?.score==null
+ $('score').textContent=(r?.score??'—')+' / 50'
+ $('bar').value=r?.score??0
+ $('source').textContent=!r?'Нет данных о заезде':r.reason||(r.done?'Заезд завершён':'Идёт заезд')+' · '+r.seconds+' с'
+ $('details').textContent=r?.issues?.length?'Есть замечания к траектории · '+r.issues.length:'Предварительный результат'
  $('list').replaceChildren()
  for(const [key,name,n] of tasks){
- const l=document.createElement('label')
- l.innerHTML='<input type="checkbox">'+name+'<b>+'+n+'</b>'
- l.firstChild.checked=points[key]===n
- l.firstChild.onchange=()=>update('Ручная оценка')
- $('list').append(l)}
- update(source)
-}
-function update(source){
- const points={},boxes=$('list').querySelectorAll('input')
- tasks.forEach(([key,,n],i)=>points[key]=boxes[i].checked?n:0)
- const score=Object.values(points).reduce((a,b)=>a+b,0)
- result={source,points,score};$('source').textContent=source;$('score').textContent=score+' / 50';$('bar').value=score
- try{localStorage.setItem('rosticks',JSON.stringify(result))}catch{}
-}
-$('file').onchange=async e=>{
- try{const data=JSON.parse(await e.target.files[0].text())
- if(!tasks.every(([k,,n])=>[0,n].includes(data.points[k])))throw Error()
- render(data.points,'Импорт score.json')}catch{alert('Нужен score.json со всеми заданиями AutoRace')}
- e.target.value=''
+ const l=document.createElement('div'),b=document.createElement('b')
+ l.textContent=name
+ b.textContent=(r?.points?.[key]??'—')+' / '+n
+ l.append(b);$('list').append(l)
+ }
 }
 $('save').onclick=()=>{const a=document.createElement('a');a.href='data:application/json,'+encodeURIComponent(JSON.stringify(result,null,2));a.download='score.json';a.click()}
-$('reset').onclick=()=>{if(confirm('Очистить оценку заезда?'))render()}
-try{const d=JSON.parse(localStorage.rosticks);render(d.points,d.source)}catch{render()}
-state();camera()
+render();state();camera()
 </script></html>

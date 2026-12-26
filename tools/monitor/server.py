@@ -11,8 +11,9 @@ from time import monotonic, sleep
 
 import cv2
 import rclpy
+from judge import Judge
 from ardupilot_msgs.msg import Status
-from geometry_msgs.msg import TwistStamped
+from geometry_msgs.msg import TwistStamped, PoseStamped
 from rclpy.qos import qos_profile_sensor_data as qos
 from sensor_msgs.msg import LaserScan
 
@@ -20,7 +21,15 @@ log = logging.getLogger("bench")
 log.setLevel(logging.INFO)
 log.addHandler(RotatingFileHandler(Path(__file__).with_name("bench.jsonl"), maxBytes=8000000, backupCount=3))
 
+judge = Judge()
 samples = {}
+
+
+def pose(msg):
+    p, q = msg.pose.position, msg.pose.orientation
+    yaw = math.atan2(2*(q.w*q.z+q.x*q.y), 1-2*(q.y*q.y+q.z*q.z))
+    if all(map(math.isfinite, (p.x,p.y,yaw))):
+        update('pose', (p.x,p.y,yaw))
 camera_requested = -10
 page = Path(__file__).with_name('index.html').read_bytes()
 
@@ -32,6 +41,7 @@ def update(key, value):
 
 
 def scan(msg):
+    update('laser', msg)
     points = []
     for i, r in enumerate(msg.ranges):
         if math.isfinite(r) and msg.range_min <= r <= msg.range_max:
@@ -60,6 +70,7 @@ def camera():
                 ok, frame = cap.read()
                 if not ok:
                     break
+                judge.observe(frame)
                 ok, data = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 70])
                 if ok:
                     update('frame', data.tobytes())
@@ -88,7 +99,8 @@ class Handler(BaseHTTPRequestHandler):
         elif path == '/state':
             now = monotonic()
             fresh = {k: v for k, (t, v) in samples.copy().items()
-                     if k != 'frame' and now - t < (3 if k == 'status' else 1)}
+                     if k not in ('frame','laser') and now - t < (3 if k == 'status' else 1)}
+            fresh['race'] = judge.result
             body, mime = json.dumps(fresh, allow_nan=False).encode(), 'application/json'
         elif path == '/camera':
             camera_requested = monotonic()
@@ -115,6 +127,8 @@ if __name__ == '__main__':
                              lambda m: update('status', [m.mode, m.armed, list(m.failsafe)]), qos)
     for key, topic in [('cmd', '/ap/cmd_vel'), ('speed', '/ap/twist/filtered')]:
         node.create_subscription(TwistStamped, topic, lambda m, k=key: velocity(k, m), qos)
+    node.create_subscription(PoseStamped, '/ap/pose/filtered', pose, qos)
+    node.create_timer(.1, lambda: judge.tick(samples, monotonic()))
     server = ThreadingHTTPServer(('100.107.245.65', 8765), Handler)
     Thread(target=server.serve_forever, daemon=True).start()
     Thread(target=camera, daemon=True).start()
