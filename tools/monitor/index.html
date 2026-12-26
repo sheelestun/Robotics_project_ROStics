@@ -5,8 +5,14 @@
 *{box-sizing:border-box}body{margin:auto;max-width:1280px;padding:3vw;background:#091117;color:#eef6fa;font:16px system-ui;--mint:#63efcb}header,section,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 h1,h2,p{margin:0}h1{font-size:25px;letter-spacing:-1px}h2{font-size:17px}small,span{color:#a1b6c4;font-size:14px}b,output{color:var(--mint)}section,article{background:#101e28;border:1px solid #273a46;border-radius:16px;padding:18px}section,main,footer{margin:18px 0}main{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}section strong{display:block;font:600 19px monospace;margin-top:6px}
 figure{margin:14px 0 0;background:#050d12;display:grid;place-items:center;aspect-ratio:4/3;border-radius:9px;overflow:hidden}figure>*{grid-area:1/1}img,canvas{width:100%;display:block}canvas{max-width:88%;margin:auto}button,.file{font:inherit;background:#203744;color:white;border:1px solid #345363;padding:8px 13px;border-radius:9px;cursor:pointer}button:hover,.file:hover{border-color:var(--mint)}output{font:bold 30px monospace}progress{width:100%;accent-color:var(--mint);height:9px;margin:15px 0}#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:7px}#list div{display:flex;align-items:center;padding:10px;background:#172b36;border-radius:7px;font-size:14px}input{accent-color:var(--mint);margin-right:9px}div b{margin-left:auto}label:has(:checked){outline:1px solid var(--mint)}.warn{color:#ffb284}footer{justify-content:start} @media(max-width:740px){main{grid-template-columns:1fr}section div{width:45%}article{padding:12px}}
+#controls{margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#controls button{font:700 17px system-ui;min-width:120px;padding:13px;border:0;border-radius:10px;color:#071619}
+#start{background:var(--mint)}#start:disabled{opacity:.42;cursor:not-allowed}#stop{background:#ff806d}
+#condition{flex:1;min-width:180px}#notice{color:#ffbc83}
 </style>
 <header><h1><b>///</b> ROStics <span> / AutoRace 2026</span></h1><small id="live">Подключение…</small></header>
+<article id="controls"><button id="start" disabled>▶ Старт</button><button id="stop">■ Стоп</button>
+<span id="condition" role="status">Проверка допуска…</span><strong id="notice" role="alert"></strong></article>
 <section>
 <div><span>Pixhawk</span><strong id="mode">—</strong></div>
 <div><span>Привод</span><strong id="arm">—</strong></div>
@@ -17,13 +23,41 @@ figure{margin:14px 0 0;background:#050d12;display:grid;place-items:center;aspect
 <main><article><div class="row"><h2>Бортовая камера</h2><button id="toggle">Пауза</button></div>
 <figure><span id="hint">Ждём кадр…</span><img id="photo" alt=""></figure></article>
 <article><div class="row"><h2>Лидар</h2><button id="zoom">Радиус 4 м</button></div>
-<canvas id="radar" width="640" height="640"></canvas><div class="row"><span id="returns"></span><span>↑ ось X лидара</span></div></article></main>
+<canvas id="radar" width="640" height="640"></canvas><div class="row"><span id="returns"></span><span>↑ вперёд по ходу робота</span></div></article></main>
 <article><div class="row"><h2>Автооценка заезда</h2><span id="source"></span><output id="score"></output></div>
 <progress max="50" id="bar"></progress><div id="list"></div>
 <footer><button id="save" disabled>Скачать результат</button><small id="details"></small></footer>
-<small>Оценка по EKF, камере и лидару. Стартовая поза фиксируется при включении привода на линии старта. Прочерк означает, что данных пока недостаточно. Для светофора оставьте камеру включённой.</small></article>
+<small>Оценка по EKF, камере и лидару. Стартовая поза фиксируется при старте заезда на линии старта. Прочерк означает, что данных пока недостаточно. Для светофора оставьте камеру включённой.</small></article>
 <script>
 const $=id=>document.getElementById(id)
+let control, runKey, busy=false
+async function action(name,key){
+ const response=await fetch('/'+name,{method:'POST',headers:{'X-Operator':'panel','X-Run':key||''},signal:AbortSignal.timeout(700),keepalive:true})
+ if(!response.ok)throw Error()
+}
+function stopRun(){
+ runKey=null
+ $('notice').textContent='Запрос остановки…'
+ action('stop').then(()=>{$('notice').textContent='Стоп запрошен. Проверьте Hold'}).catch(()=>{$('notice').textContent='Нет подтверждения! Отключите привод'})
+}
+$('stop').onclick=stopRun
+$('start').onclick=async()=>{
+ if(!control?.ready||busy||paused||!confirm('Начать движение по полосе и подсчёт баллов? Убедитесь, что трасса свободна и доступно отключение питания.'))return
+ busy=true
+ $('start').disabled=true
+ const key=control.token
+ runKey=key
+ $('notice').textContent=''
+ try{await action('start',key)}catch{if(runKey===key)stopRun()}
+ finally{busy=false}
+}
+setInterval(()=>{
+ const key=runKey
+ if(key&&!busy)action('pulse',key).catch(()=>{if(runKey===key)stopRun()})
+},200)
+function leave(){if(runKey)stopRun()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()})
+window.addEventListener('pagehide',leave)
 let radius=4, paused=false, frameURL
 $('zoom').onclick=()=>{radius=radius===4?2:radius===2?8:4;$('zoom').textContent='Радиус '+radius+' м'}
 function plot(points){
@@ -34,7 +68,7 @@ function plot(points){
  c.beginPath();c.arc(0,0,74*i,0,Math.PI*2);c.stroke();c.fillText(radius*i/4+' м',8,74*i-6)}
  c.beginPath();c.moveTo(-296,0);c.lineTo(296,0);c.moveTo(0,-296);c.lineTo(0,296);c.stroke()
  c.fillStyle='#63efcb'
- for(const [x,y] of points||[])if(Math.hypot(x,y)<=radius)c.fillRect(x*296/radius-2,y*296/radius-2,5,5)
+ for(const [x,y] of points||[])if(Math.hypot(x,y)<=radius)c.fillRect(-x*296/radius-2,(.13-y)*296/radius-2,5,5)
  c.fillStyle='#ffae70';c.beginPath();c.moveTo(0,-13);c.lineTo(10,10);c.lineTo(-10,10);c.fill()
  $('returns').textContent=points?.length?points.length+' точек за скан':points?'Нет отражений':'Нет свежего скана'
 }
@@ -46,6 +80,11 @@ async function get(path){
 async function state(){
  let d
  try{d=await (await get('/state')).json()}catch{}
+ control=d?.control
+ if(control?.phase==='idle'&&!busy)runKey=null
+ $('start').disabled=busy||paused||!control?.ready
+ $('condition').textContent=!control?'Нет связи':control.phase==='stopping'?(control.reason.includes('не подтверждена')?control.reason:'Проверяем остановку…'):control.phase==='running'?'Движение по полосе · до 0,10 м/с':control.phase==='starting'?'Запуск…':paused?'Включите камеру':control.ready?'Готов к старту':control.reason
+ if(control?.phase==='idle'&&d?.status?.[0]===4)$('notice').textContent=''
  const s=d?.status
  $('live').textContent=!d?'Нет связи':!s?'Нет статуса Pixhawk':s[2].length?'Failsafe '+s[2].join(', '):'● Телеметрия · '+new Date().toLocaleTimeString()
  $('live').className=!s||s[2].length?'warn':''
@@ -63,7 +102,7 @@ async function camera(){
  else{$('photo').removeAttribute('src');$('hint').textContent=paused?'Камера на паузе':'Нет кадра'}
  setTimeout(camera,blob?100:700)
 }
-$('toggle').onclick=()=>{paused=!paused;$('toggle').textContent=paused?'Продолжить':'Пауза'}
+$('toggle').onclick=()=>{if(!paused)leave();paused=!paused;$('toggle').textContent=paused?'Продолжить':'Пауза'}
 const tasks=[
  ['light','Светофор',5],['braking','Торможение',4],['sprint_bonus','Бонус за разгон',2],
  ['bump_1','Неровность 1',2],['bump_2','Неровность 2',2],['zigzag','Зигзаг',4],

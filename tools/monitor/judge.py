@@ -104,7 +104,7 @@ class Judge:
             if target and self.votes >= 2:
                 self.colour = target[0]
 
-    def tick(self, samples, now):
+    def tick(self, samples, now, driving=True):
         def read(k, seconds=.4):
             ts, value = samples.get(k, (-100, None))
             return value if now-ts < seconds else None
@@ -113,7 +113,7 @@ class Judge:
             if self.run:
                 self.run.invalid = 'Потерян статус Pixhawk'
             return
-        if not status[1]:
+        if not driving or not status[1]:
             if self.run:
                 if len(self.run.rows) >= 2:
                     self.result = dict(self.run.estimate(), done=True)

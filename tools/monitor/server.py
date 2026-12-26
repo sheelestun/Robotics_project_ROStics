@@ -1,4 +1,4 @@
-"""NetBird sensor monitor. No control endpoints."""
+"""NetBird sensor monitor. Operator-controlled lane following."""
 import json
 import logging
 from logging.handlers import RotatingFileHandler
@@ -11,7 +11,9 @@ from time import monotonic, sleep
 
 import cv2
 import rclpy
-from judge import Judge
+from judge import Judge, lamp
+from lane_controller.detector import detect_lane
+from race_control import Race
 from ardupilot_msgs.msg import Status
 from geometry_msgs.msg import TwistStamped, PoseStamped
 from rclpy.qos import qos_profile_sensor_data as qos
@@ -71,6 +73,10 @@ def camera():
                 if not ok:
                     break
                 judge.observe(frame)
+                lane = detect_lane(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)).estimate
+                update('lane', (lane.center_x-lane.target_x)/frame.shape[1] if lane.valid else None)
+                signal = lamp(frame)
+                update('red', bool(signal and signal[0] in ('red', 'yellow')))
                 ok, data = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 70])
                 if ok:
                     update('frame', data.tobytes())
@@ -84,6 +90,22 @@ def camera():
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+    def do_POST(self):
+        origin = 'http://100.107.245.65:8765'
+        if (self.client_address[0] != '100.107.134.113'
+                or self.headers.get('Host') != origin[7:]
+                or self.headers.get('Origin') != origin
+                or self.headers.get('X-Operator') != 'panel'
+                or self.headers.get('Content-Length', '0') != '0'
+                or 'Transfer-Encoding' in self.headers):
+            return self.send_error(403)
+        if self.path not in ('/start','/stop','/pulse'):
+            return self.send_error(404)
+        if not race.request(self.path[1:], self.headers.get('X-Run')):
+            return self.send_error(409)
+        self.send_response(204)
+        self.end_headers()
 
     def do_GET(self):
         global camera_requested
@@ -101,6 +123,7 @@ class Handler(BaseHTTPRequestHandler):
             fresh = {k: v for k, (t, v) in samples.copy().items()
                      if k not in ('frame','laser') and now - t < (3 if k == 'status' else 1)}
             fresh['race'] = judge.result
+            fresh['control'] = race.state()
             body, mime = json.dumps(fresh, allow_nan=False).encode(), 'application/json'
         elif path == '/camera':
             camera_requested = monotonic()
@@ -128,7 +151,9 @@ if __name__ == '__main__':
     for key, topic in [('cmd', '/ap/cmd_vel'), ('speed', '/ap/twist/filtered')]:
         node.create_subscription(TwistStamped, topic, lambda m, k=key: velocity(k, m), qos)
     node.create_subscription(PoseStamped, '/ap/pose/filtered', pose, qos)
-    node.create_timer(.1, lambda: judge.tick(samples, monotonic()))
+    race = Race(node, samples)
+    node.create_timer(.05, race.tick)
+    node.create_timer(.1, lambda: judge.tick(samples, monotonic(), race.phase == 'running'))
     server = ThreadingHTTPServer(('100.107.245.65', 8765), Handler)
     Thread(target=server.serve_forever, daemon=True).start()
     Thread(target=camera, daemon=True).start()
