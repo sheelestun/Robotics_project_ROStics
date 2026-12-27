@@ -1,0 +1,9 @@
+stop_reason=station2_done hold_disarm=True skip_end=0.0 final_d=1.4147
+STATION1: {"points_light_score_trial": 5, "points_light_physical": 5, "correct_start_strict": true, "pos_excursion_before_green_m": 0.00141, "cmd_zero_during_waiting": true, "light_labels_before_green": ["red", "yellow"], "light_counts_before_green": {"red": 199, "yellow": 115}, "no_green_label_before_cmd": true, "t_green_cmd_s": 6.516, "t_green_first_cam_obs_s": 6.786, "t_robot_moves_2cm_s": 7.6, "reaction_from_green_cmd_to_move_s": 1.083, "reaction_from_cam_green_to_move_s": 0.813}
+total_light_plus_s2_physical=11
+state: {"state": "RED_HOLD", "t": 0.0, "d": 0.0, "extra": "armed standing on red, STOP=(0,0)"}
+state: {"state": "YELLOW_HOLD", "t": 4.0579, "d": 0.0007, "extra": "commanded yellow, still STOP"}
+state: {"state": "GREEN_WAIT", "t": 6.5281, "d": 0.0014, "extra": "commanded green, waiting camera green while STOP"}
+state: {"state": "SPRINT", "t": 6.7863, "d": 0.0011, "extra": "camera confirmed green at t_rel=6.79s"}
+state: {"state": "BRAKE_HOLD", "t": 11.3532, "d": 1.1976, "extra": "attempt=1 v_at_brake=0.321 pred_stop=1.419"}
+METRICS: {"brake_s": 1.2399, "accel_s_from_first_stvor_to_full_stop": 4.4835, "t_from_start_to_first_stvor_s": 8.1983, "points_braking": 4, "points_sprint_bonus": 2, "points_station2_total": 6, "sim_replay_ptp3mm": {"brake_s": 0.0, "accel_s": null, "points_station2_total": 0}, "t_after_entry_to_dist_s": {"0.50m": 1.029, "1.00m": 2.639, "1.50m": null, "2.00m": null, "2.38m": null, "2.54m": null}, "peak_speed_m_s": 0.3373, "mean_speed_first_stvor_to_stop_m_s": 0.2764, "max_d_m": 1.4179, "final_d_m": 1.4146, "t_from_sprint_start_to_first_stvor_s": 1.4121, "sprint_start_t_rel_s": 6.7862}

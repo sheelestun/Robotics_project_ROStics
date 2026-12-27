@@ -1,0 +1,157 @@
+{
+  "config": {
+    "sprint_speed": 0.45,
+    "mode": "outer_pi",
+    "first_stvor_d": 0.16,
+    "zone_start": 1.24,
+    "zone_end": 1.5999999999999999,
+    "brake_target": 1.4,
+    "accel_ramp": 1.6,
+    "kp_v": 2.4,
+    "ki_v": 1.6,
+    "integ_max": 0.7,
+    "v_cmd_max": 1.35,
+    "brake_a_est": 0.55,
+    "brake_t_lag": 0.4,
+    "approach_v_cap": 0.18,
+    "max_brake_attempts": 1,
+    "short_stop_still_s": 0.35,
+    "kp_psi": 2.0,
+    "kd_psi": 0.4,
+    "w_max_straight": 0.5,
+    "hold_needed_s": 1.25,
+    "brake_hold_timeout_s": 4.5,
+    "resume_after": false,
+    "resume_v_des": 0.15,
+    "resume_time_s": 0.8,
+    "resume_max_extra_d": 0.18,
+    "duration_max_s": 40.0,
+    "stall_window_s": 3.5,
+    "stall_min_advance": 0.012,
+    "stall_start_after_s": 4.0,
+    "max_d_cap": 1.9,
+    "max_abs_psi_deg": 25.0,
+    "require_lidar": true,
+    "gate_enabled": true,
+    "gate_hold_s": 1.0,
+    "gate_timeout_s": 180.0,
+    "min_front_clear_margin_m": 0.35,
+    "obstacle_hard_min_m": 0.38,
+    "obstacle_decel_est": 0.3,
+    "obstacle_margin_m": 0.18,
+    "wait_prearm_s": 35.0,
+    "countdown_s": 3.0,
+    "light_test": true,
+    "red_hold_s": 4.0,
+    "yellow_hold_s": 2.5,
+    "light_confirm_extra_s": 5.0,
+    "green_wait_timeout_s": 10.0,
+    "light_roi_timeout_s": 90.0
+  },
+  "notes": [],
+  "state_log": [
+    {
+      "state": "RED_HOLD",
+      "t": 0.0,
+      "d": 0.0,
+      "extra": "armed standing on red, STOP=(0,0)"
+    },
+    {
+      "state": "YELLOW_HOLD",
+      "t": 4.0579,
+      "d": 0.0007,
+      "extra": "commanded yellow, still STOP"
+    },
+    {
+      "state": "GREEN_WAIT",
+      "t": 6.5281,
+      "d": 0.0014,
+      "extra": "commanded green, waiting camera green while STOP"
+    },
+    {
+      "state": "SPRINT",
+      "t": 6.7863,
+      "d": 0.0011,
+      "extra": "camera confirmed green at t_rel=6.79s"
+    },
+    {
+      "state": "BRAKE_HOLD",
+      "t": 11.3532,
+      "d": 1.1976,
+      "extra": "attempt=1 v_at_brake=0.321 pred_stop=1.419"
+    }
+  ],
+  "light_roi": {
+    "roi": [
+      305,
+      220,
+      349,
+      264
+    ],
+    "center": [
+      326.6,
+      241.9
+    ],
+    "dRed_max": 193.2
+  },
+  "in_zone_when_hold_released": true,
+  "d_at_hold_release": 1.4146,
+  "hold_disarm_verified": true,
+  "stop_reason": "station2_done",
+  "drive_wall_time_s": 14.828,
+  "final_d_m": 1.4147,
+  "final_psi_deg": -0.6,
+  "w_bias": 7e-05,
+  "brake_attempts": 1,
+  "metrics": {
+    "brake_s": 1.2399,
+    "accel_s_from_first_stvor_to_full_stop": 4.4835,
+    "t_from_start_to_first_stvor_s": 8.1983,
+    "points_braking": 4,
+    "points_sprint_bonus": 2,
+    "points_station2_total": 6,
+    "sim_replay_ptp3mm": {
+      "brake_s": 0.0,
+      "accel_s": null,
+      "points_station2_total": 0
+    },
+    "t_after_entry_to_dist_s": {
+      "0.50m": 1.029,
+      "1.00m": 2.639,
+      "1.50m": null,
+      "2.00m": null,
+      "2.38m": null,
+      "2.54m": null
+    },
+    "peak_speed_m_s": 0.3373,
+    "mean_speed_first_stvor_to_stop_m_s": 0.2764,
+    "max_d_m": 1.4179,
+    "final_d_m": 1.4146,
+    "t_from_sprint_start_to_first_stvor_s": 1.4121,
+    "sprint_start_t_rel_s": 6.7862
+  },
+  "station1": {
+    "points_light_score_trial": 5,
+    "points_light_physical": 5,
+    "correct_start_strict": true,
+    "pos_excursion_before_green_m": 0.00141,
+    "cmd_zero_during_waiting": true,
+    "light_labels_before_green": [
+      "red",
+      "yellow"
+    ],
+    "light_counts_before_green": {
+      "red": 199,
+      "yellow": 115
+    },
+    "no_green_label_before_cmd": true,
+    "t_green_cmd_s": 6.516,
+    "t_green_first_cam_obs_s": 6.786,
+    "t_robot_moves_2cm_s": 7.6,
+    "reaction_from_green_cmd_to_move_s": 1.083,
+    "reaction_from_cam_green_to_move_s": 0.813
+  },
+  "total_points_light_plus_station2_physical": 11,
+  "samples_count": 648,
+  "skip_end": 0.0
+}

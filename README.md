@@ -63,3 +63,4 @@ python3 tools/score_trial.py log/autorace-local
 - [Первый прогон на AutoRace 2025](evidence/stage1/README.md) · архив исходной проверки.
 - [Вводный план](docs/project/autorace-intro-plan.md) · четыре этапа от проверки камеры до сравнения регуляторов.
 - [План команды](docs/project/autorace-team-plan.md) · направления работы и контрольные точки курса.
+- [Физический робот на реальной трассе](docs/real-track-platform.md) · характеристики, параметры Pixhawk, геометрия, знаки осей, особенности механики/лидара и перенос станций (27.12.2026). Код и инструкции: [`tools/real_robot/`](tools/real_robot/README.md), результаты: [`evidence/real-track/`](evidence/real-track/README.md).

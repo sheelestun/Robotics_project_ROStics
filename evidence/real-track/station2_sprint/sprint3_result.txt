@@ -1,0 +1,4 @@
+stop_reason=station2_done hold_disarm=True skip_end=0.0 final_d=2.6985
+state: {"state": "SPRINT", "t": 0.0, "d": 0.0, "extra": "mode=outer_pi sprint=0.5"}
+state: {"state": "BRAKE_HOLD", "t": 8.3217, "d": 2.4731, "extra": "attempt=1 v_at_brake=0.336 pred_stop=2.710"}
+METRICS: {"brake_s": 1.241, "accel_s_from_first_stvor_to_full_stop": 8.0248, "t_from_start_to_first_stvor_s": 1.404, "points_braking": 4, "points_sprint_bonus": 2, "points_station2_total": 6, "sim_replay_ptp3mm": {"brake_s": 0.0, "accel_s": null, "points_station2_total": 0}, "t_after_entry_to_dist_s": {"0.50m": 1.021, "1.00m": 2.535, "1.50m": 4.055, "2.00m": 5.486, "2.38m": 6.726, "2.54m": 7.216}, "peak_speed_m_s": 0.346, "mean_speed_first_stvor_to_stop_m_s": 0.3149, "max_d_m": 2.7025, "final_d_m": 2.6986}
