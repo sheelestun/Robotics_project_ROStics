@@ -1,0 +1,66 @@
+{
+  "phases": {
+    "A_power_only": {
+      "summary": {
+        "reached_target": true,
+        "abort": "",
+        "drive_time_s": 2.384,
+        "start_delay_s": 0.831,
+        "final_dist_m": 0.3051,
+        "final_fwd_m": 0.3051,
+        "final_lat_m": -0.0067,
+        "final_dyaw_deg": -2.3,
+        "max_spd_ms": 0.203,
+        "at_trigger": [
+          2.363,
+          0.2456,
+          0.2456,
+          -0.0051,
+          -0.77
+        ]
+      }
+    },
+    "turn": {
+      "summary": {
+        "yaw_turned_deg": -176.4,
+        "abort": "",
+        "dur_s": 3.143
+      }
+    },
+    "B_power_comp": {
+      "summary": {
+        "reached_target": true,
+        "abort": "",
+        "drive_time_s": 2.39,
+        "start_delay_s": 0.741,
+        "final_dist_m": 0.3047,
+        "final_fwd_m": 0.3043,
+        "final_lat_m": -0.0164,
+        "final_dyaw_deg": -1.23,
+        "max_spd_ms": 0.208,
+        "at_trigger": [
+          2.368,
+          0.2581,
+          0.2576,
+          -0.0164,
+          -1.98
+        ]
+      }
+    }
+  },
+  "notes": [
+    "Мощность поднята и сохранена в параметрах: было {'CRUISE_SPEED': 2.0, 'CRUISE_THROTTLE': 50.0, 'MOT_THR_MAX': 60.0}, стало {'CRUISE_SPEED': 0.800000011920929, 'CRUISE_THROTTLE': 50.0, 'MOT_THR_MAX': 75.0} (CRUISE_THROTTLE не менялся)."
+  ],
+  "orig_params": {
+    "CRUISE_SPEED": 2.0,
+    "CRUISE_THROTTLE": 50.0,
+    "MOT_THR_MAX": 60.0
+  },
+  "active_params": {
+    "CRUISE_SPEED": 0.800000011920929,
+    "CRUISE_THROTTLE": 50.0,
+    "MOT_THR_MAX": 75.0
+  },
+  "hold_disarm_verified": true,
+  "skip_end": 0
+}

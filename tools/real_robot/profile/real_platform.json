@@ -1,0 +1,492 @@
+{
+  "schema_version": "rosticks.real_platform.v1",
+  "captured_at_local": "2026-12-27",
+  "robot": {
+    "hostname": "orangepi5",
+    "board": "Orange Pi 5",
+    "user": "orangepi",
+    "ros_distro": "lyrical",
+    "ros_setup": [
+      "/opt/ros/lyrical/setup.bash",
+      "/home/orangepi/ardu_ws/install/setup.bash"
+    ],
+    "ros_domain_id": 23,
+    "ros2cli_disable_daemon": 1,
+    "ardupilot_bridge": "micro_ros_agent serial --dev /dev/ttyS3 -v 2 (serial_protocol=5; does NOT autostart after reboot; only ONE process on /dev/ttyS3)",
+    "devices": {
+      "pixhawk_serial": "/dev/ttyS3",
+      "lidar": "/dev/ttyS0",
+      "camera": "/dev/video0"
+    },
+    "network": {
+      "wifi_interface": "wlan0",
+      "wifi_nm_profile_note": "Home Wi-Fi profile created via nmcli device wifi connect (autoconnect=yes). Do not commit Wi-Fi PSK.",
+      "ips_observed_during_session": [
+        "192.168.1.141 (wlan0 DHCP)",
+        "192.168.1.53 (end0 wired DHCP, only when cable plugged)"
+      ],
+      "netbird_note": "NetBird installed on robot (wt0), but laptop NetBird peer reachability was not established in this session; LAN Wi-Fi SSH worked reliably."
+    }
+  },
+  "topics": {
+    "cmd_vel": {
+      "topic": "/ap/cmd_vel",
+      "type": "geometry_msgs/msg/TwistStamped",
+      "frame_id": "base_link",
+      "condition": "Guided (mode=15) AND armed",
+      "angular_sign": "+z turns robot LEFT (CCW) on current flash/firmware",
+      "linear_note": "linear.x is target speed; feedforward throttle = linear.x * CRUISE_THROTTLE / CRUISE_SPEED = 0.625*linear.x. Braking controller get_throttle_out_stop engages ONLY when linear.x == 0.0 exactly."
+    },
+    "status": {
+      "topic": "/ap/status",
+      "type": "ardupilot_msgs/msg/Status",
+      "mode_hold": 4,
+      "mode_initialising": 16,
+      "mode_guided": 15
+    },
+    "mode_switch": "/ap/mode_switch (ardupilot_msgs/srv/ModeSwitch)",
+    "arm_motors": "/ap/arm_motors (ardupilot_msgs/srv/ArmMotors)",
+    "prearm_check": "/ap/prearm_check (std_srvs/srv/Trigger)",
+    "parameters": "/ap/get_parameters, /ap/set_parameters (rcl_interfaces; <=5 names per request; SetParameters persists to flash)",
+    "pose_filtered": {
+      "topic": "/ap/pose/filtered",
+      "type": "geometry_msgs/msg/PoseStamped",
+      "use": "position.x/y (ENU relative increments) OK for relative distance; DO NOT use yaw from its quaternion (AP_DDS_Client non-standard quaternion packing)"
+    },
+    "twist_filtered": {
+      "topic": "/ap/twist/filtered",
+      "type": "geometry_msgs/msg/TwistStamped",
+      "use": "twist.angular.z has + = LEFT (same sign as cmd_vel) - integrate by header.stamp minus standstill w_bias for heading psi; hypot(linear.x, linear.y) for ground speed v_real"
+    },
+    "imu": {
+      "topic": "/ap/imu/experimental/data",
+      "warning": "raw angular_velocity.z has OPPOSITE sign to cmd_vel angular.z (-z for left turn); linear_acceleration norm ~9.81 at rest used for tilt guard"
+    },
+    "scan": {
+      "topic": "/scan",
+      "type": "sensor_msgs/msg/LaserScan",
+      "qos": "sensor_data / BEST_EFFORT depth 1"
+    },
+    "subscription_qos_rule": "BEST_EFFORT, VOLATILE, KEEP_LAST, depth=1 plus drain() (30x spin_once(timeout_sec=0)) before spin_once(0.004); without drain queue lag reaches 1.5-2.0 s"
+  },
+  "geometry": {
+    "frame": "base_link at driven axle, x forward, y left (+)",
+    "wheel_radius_m": 0.043,
+    "wheel_track_m_approx": 0.19,
+    "wheel_points_m": [
+      [
+        0.0,
+        0.0969
+      ],
+      [
+        0.0,
+        -0.0969
+      ],
+      [
+        -0.168,
+        0.0
+      ]
+    ],
+    "body_box": {
+      "center_x_b": -0.0735,
+      "half_length_a": 0.1395,
+      "half_width_b": 0.11025,
+      "nose_x_b": 0.066,
+      "tail_x_b": -0.213,
+      "tail_swing_formula_m": "rear corner lateral swing relative to axle y: y_corner = y - 0.213*sin(psi) + 0.11*cos(psi) (for psi in rad, y left +)",
+      "note": "Rear overhang 0.213 m behind axle causes large tail swing during turns"
+    },
+    "lidar": {
+      "model": "RPLIDAR C1",
+      "driver": "sllidar_ros2",
+      "baudrate": 460800,
+      "frame_id": "laser_frame",
+      "mode_observed": "DenseBoost",
+      "rate_hz": 10.0,
+      "height_above_floor_m": 0.156,
+      "xyz_in_base_link": [
+        -0.13,
+        0.0,
+        0.1135
+      ],
+      "rpy": [
+        0.0,
+        0.0,
+        3.141592653589793
+      ],
+      "base_coords_formula": "x_b = -0.13 - r*cos(a); y_b = -r*sin(a)",
+      "blind_spot": "Objects lower than ~15 cm are invisible to lidar (flat ~10 cm red box gave ZERO lidar points; black bag gave only 5-6 handle points; vertically stood red box gave only 3 top-rim points)"
+    },
+    "camera": {
+      "device_index": 0,
+      "api": "cv2.VideoCapture(0, cv2.CAP_V4L2)",
+      "fourcc": "MJPG",
+      "width": 640,
+      "height": 480,
+      "fps_approx": "15-20",
+      "height_above_floor_m_approx": 0.103,
+      "horizon_row_px_approx": "192-210",
+      "single_opener": "Only ONE process may open /dev/video0 at a time"
+    }
+  },
+  "pixhawk_flash_params_verified": {
+    "ARMING_SKIPCHK": 0,
+    "INS_USE": 1,
+    "INS_USE2": 0,
+    "COMPASS_ENABLE": 1,
+    "GPS1_TYPE": 0,
+    "AHRS_EKF_TYPE": 3,
+    "EK3_SRC1_VELXY": 7,
+    "EK3_SRC1_POSXY": 0,
+    "EK3_SRC1_YAW": 0,
+    "EK3_SRC_OPTIONS": 0,
+    "SERIAL3_PROTOCOL": 5,
+    "MOT_PWM_TYPE": 3,
+    "MOT_THR_MAX": 90,
+    "MOT_THR_MIN": 0,
+    "CRUISE_SPEED": 0.8,
+    "CRUISE_THROTTLE": 50,
+    "ATC_ACCEL_MAX": 2.0,
+    "ATC_DECEL_MAX": 2.5,
+    "ATC_STOP_SPEED": 0.1,
+    "ATC_SPEED_P": 0.2,
+    "ATC_SPEED_I": 0.2,
+    "ATC_SPEED_D": 0.0,
+    "ATC_STR_RAT_P": 0.2,
+    "ATC_STR_RAT_I": 0.2,
+    "WENC_RADIUS": 0.043,
+    "WENC_CPR": 3438,
+    "TURN_RADIUS": 0.9,
+    "BATT_MONITOR": 0
+  },
+  "safety_rules": [
+    "NEVER change ARMING_SKIPCHK (keep 0; verify before and after mission).",
+    "Always start from Hold(4)+Disarmed verified via fresh /ap/status; use mode_switch(15) then arm_motors(true) for motion.",
+    "Pre-flight checks: prearm_check == true, clean straight corridor via lidar, IMU norm sane (~9.81), no failsafe flags.",
+    "Safe stop recipe: send (0.0, 0.0) for >=1.1-1.25 s (active get_throttle_out_stop), then hard_stop (mode_switch(4) + arm_motors(false)), then verify fresh status mode==4 and armed==False.",
+    "Always re-measure yaw sign after firmware flash / reboot / param changes using calib_turn_sign.py before running autonomous missions.",
+    "Do NOT run early pre-reboot scripts drive_simple_30_180.py / drive_brisk_cycle.py unmodified on current flash: they assumed pre-reboot inverted yaw response."
+  ],
+  "plant_model_identified_from_real_telemetry": {
+    "source": "Least-squares fit on avoid_v2 + avoid_v3 telemetry (post-reboot current firmware)",
+    "v_dot_m_s2": "v_dot = 0.303 * cmd_v - 0.612 * v (tau ~ 1.63 s, steady v ~ 0.50 * cmd_v)",
+    "w_dot_rad_s2": "w_dot = 2.368 * cmd_w - 2.689 * w (tau ~ 0.37 s, steady w ~ 0.88 * cmd_w)",
+    "measured_ground_speeds": "cruise v ~ 0.15-0.19 m/s at obstacle v_cruise=0.18-0.21 with outer PI (cmd_v ~ 0.3-0.5); sprint peak ~0.35 m/s with outer PI kp_v=2.4, ki_v=1.6"
+  },
+  "proven_presets": {
+    "station1_light_and_station2_short": {
+      "light_ok_measured": {
+        "points_light_score_trial": 5,
+        "points_light_physical": 5,
+        "correct_start_strict": true,
+        "pos_excursion_before_green_m": 0.00141,
+        "cmd_zero_during_waiting": true,
+        "light_labels_before_green": [
+          "red",
+          "yellow"
+        ],
+        "light_counts_before_green": {
+          "red": 199,
+          "yellow": 115
+        },
+        "no_green_label_before_cmd": true,
+        "t_green_cmd_s": 6.516,
+        "t_green_first_cam_obs_s": 6.786,
+        "t_robot_moves_2cm_s": 7.6,
+        "reaction_from_green_cmd_to_move_s": 1.083,
+        "reaction_from_cam_green_to_move_s": 0.813
+      },
+      "s2_metrics": {
+        "brake_s": 1.2399,
+        "accel_s_from_first_stvor_to_full_stop": 4.4835,
+        "t_from_start_to_first_stvor_s": 8.1983,
+        "points_braking": 4,
+        "points_sprint_bonus": 2,
+        "points_station2_total": 6,
+        "sim_replay_ptp3mm": {
+          "brake_s": 0.0,
+          "accel_s": null,
+          "points_station2_total": 0
+        },
+        "t_after_entry_to_dist_s": {
+          "0.50m": 1.029,
+          "1.00m": 2.639,
+          "1.50m": null,
+          "2.00m": null,
+          "2.38m": null,
+          "2.54m": null
+        },
+        "peak_speed_m_s": 0.3373,
+        "mean_speed_first_stvor_to_stop_m_s": 0.2764,
+        "max_d_m": 1.4179,
+        "final_d_m": 1.4146,
+        "t_from_sprint_start_to_first_stvor_s": 1.4121,
+        "sprint_start_t_rel_s": 6.7862
+      },
+      "command_robot": "./run_sprint_real.sh --light-test --sprint 0.45 --brake-target 1.4 --light-url http://<LAPTOP_IP>:18765 --out-prefix /home/orangepi/light_ok",
+      "laptop_server": "python3 traffic_light_screen.py  (or python3 run_tl_web.py); HTTP GET /set?c=red|yellow|green|off, /state, /quit on port 18765",
+      "light_method": "Differential ROI 44x44 px calibration off->red, classify by (dR, dG) signs relative to off background, 3-frame voting"
+    },
+    "station2_sprint_full": {
+      "sprint3_measured": {
+        "brake_s": 1.241,
+        "accel_s_from_first_stvor_to_full_stop": 8.0248,
+        "t_from_start_to_first_stvor_s": 1.404,
+        "points_braking": 4,
+        "points_sprint_bonus": 2,
+        "points_station2_total": 6,
+        "sim_replay_ptp3mm": {
+          "brake_s": 0.0,
+          "accel_s": null,
+          "points_station2_total": 0
+        },
+        "t_after_entry_to_dist_s": {
+          "0.50m": 1.021,
+          "1.00m": 2.535,
+          "1.50m": 4.055,
+          "2.00m": 5.486,
+          "2.38m": 6.726,
+          "2.54m": 7.216
+        },
+        "peak_speed_m_s": 0.346,
+        "mean_speed_first_stvor_to_stop_m_s": 0.3149,
+        "max_d_m": 2.7025,
+        "final_d_m": 2.6986
+      },
+      "command_robot": "./run_sprint_real.sh --sprint 0.5 --brake-target 2.7 --out-prefix /home/orangepi/sprint3",
+      "zone_note": "Defaults: zone_start=2.54, zone_end=2.90 (0.36 m zone modeled after first stvor at 0.16 m + 2.38 m). On real competition track align robot at first stvor and measure actual zone position before run."
+    },
+    "obstacle_avoidance_fixed_left_avoid_v5": {
+      "result_summary": {
+        "stop_reason": "avoidance_complete",
+        "final_s_m": 2.3308,
+        "final_y_m": 0.25,
+        "final_psi_deg": -3.62,
+        "drive_time_s": 20.131,
+        "min_live_body_clearance_m": 0.0553,
+        "min_extra_box_clearance_m": 0.0627,
+        "hold_disarm_verified": true,
+        "skip_end": 0.0
+      },
+      "config_used": {
+        "cluster_gap_m": 0.13,
+        "min_cluster_pts": 4,
+        "detect_x_min": -0.22,
+        "peak_min_x_m": 0.28,
+        "detect_x_max": 2.8,
+        "detect_y_band": 0.4,
+        "max_cluster_w": 0.75,
+        "max_cluster_d": 0.5,
+        "assumed_min_depth": 0.085,
+        "horizon_m": 2.3,
+        "clearance_goal_m": 0.11,
+        "min_accept_gap_m": 0.05,
+        "min_replan_gap_m": 0.04,
+        "min_start_front_clear_m": 0.45,
+        "max_slope_dy_ds": 1.05,
+        "pre_lead_m": 0.4,
+        "nose_offset_m": 0.14,
+        "tail_margin_m": 0.26,
+        "final_y": 0.25,
+        "allow_sides": "both",
+        "v_cruise": 0.18,
+        "lookahead_m": 0.26,
+        "k_lat": 2.4,
+        "kp_w": 2.0,
+        "kd_w": 0.45,
+        "w_max": 0.85,
+        "kp_v": 2.2,
+        "ki_v": 1.4,
+        "integ_max": 0.6,
+        "v_cmd_max": 1.35,
+        "accel_ramp": 0.8,
+        "replan_period_s": 0.6,
+        "commit_horizon_m": 0.6,
+        "brake_a_est": 0.5,
+        "brake_t_lag": 0.38,
+        "hold_stop_s": 1.1,
+        "mission_goal_s": 2.3,
+        "max_goal_overshoot_s": 0.65,
+        "max_off_path_m": 0.25,
+        "front_guard_half_w": 0.11,
+        "front_guard_min_x": 0.17,
+        "front_guard_brake_x": 0.22,
+        "front_guard_steer_while_braking": true,
+        "fg_brake_timeout_s": 3.0,
+        "live_clear_stop_m": 0.03,
+        "use_fixed_reference": true,
+        "fixed_knots": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.2,
+            0.0
+          ],
+          [
+            0.64,
+            0.32
+          ],
+          [
+            0.96,
+            0.32
+          ],
+          [
+            1.22,
+            0.16
+          ],
+          [
+            1.6,
+            0.25
+          ],
+          [
+            2.3,
+            0.25
+          ]
+        ],
+        "extra_boxes_start": [
+          [
+            0.68,
+            0.85,
+            -0.04,
+            0.11
+          ],
+          [
+            1.54,
+            1.74,
+            -0.15,
+            0.05
+          ],
+          [
+            1.16,
+            1.33,
+            0.42,
+            0.56
+          ]
+        ],
+        "extra_box_slow_m": 0.055,
+        "extra_box_stop_m": 0.035,
+        "cam_guard_enabled": false,
+        "cam_nose_close_px": 3200,
+        "cam_stop_hold_s": 0.7,
+        "min_fixed_true_clr_m": 0.05,
+        "drive_max_s": 45.0,
+        "stall_window_s": 8.0,
+        "stall_min_progress": 0.04,
+        "prearm_wait_s": 35.0,
+        "countdown_s": 3.0
+      },
+      "command_robot": "./run_obstacle_real.sh --fixed-knots \"0,0;0.2,0;0.64,0.32;0.96,0.32;1.22,0.16;1.6,0.25;2.3,0.25\" --extra-boxes \"0.68,0.85,-0.04,0.11;1.54,1.74,-0.15,0.05;1.16,1.33,0.42,0.56\" --v-cruise 0.18 --min-start-front-clear 0.45 --live-clear-stop 0.03 --extra-box-slow 0.055 --extra-box-stop 0.035 --no-cam-guard --out-prefix /home/orangepi/avoid_v5",
+      "applicability_warning": "Knots and extra-boxes are in start frame specific to THAT obstacle layout (black bag at s~0.77, blue bag s~1.22, vertical red box s~1.64). For new track layouts use default reactive make_avoid_plan (omit --fixed-knots/--extra-boxes) for lidar-visible blocks, or compute fresh knots from a fresh scan. Never reuse start-specific knots at a different obstacle layout."
+    },
+    "yaw_sign_calibration_calib_turn": {
+      "command_robot": "python3 /home/orangepi/calib_turn_sign.py (check file constants before run; keep wheels free / small clear area)",
+      "measured_pos_w": {
+        "v_cmd": 0.45,
+        "w_cmd": 0.5,
+        "final_bg_shift_x_px": 127.35,
+        "integ_step_bg_shift_x_px": 132.9,
+        "final_bg_shift_resp": 0.041,
+        "last_rows": [
+          [
+            1.046,
+            0.6924,
+            -0.6916,
+            88.67,
+            98.0,
+            0.029
+          ],
+          [
+            1.11,
+            0.6924,
+            -0.6916,
+            88.5,
+            104.24,
+            0.029
+          ],
+          [
+            1.146,
+            0.6247,
+            -0.6239,
+            106.88,
+            116.15,
+            0.0364
+          ],
+          [
+            1.208,
+            0.6247,
+            -0.6239,
+            94.17,
+            121.75,
+            0.0364
+          ],
+          [
+            1.246,
+            0.5502,
+            -0.5494,
+            122.36,
+            132.9,
+            0.0384
+          ]
+        ],
+        "max_abs_w_meas": 0.6924,
+        "mean_w_meas_late": 0.5566,
+        "mean_gyro_z_imu_late": -0.5558
+      },
+      "measured_neg_w": {
+        "v_cmd": 0.45,
+        "w_cmd": -0.5,
+        "final_bg_shift_x_px": -140.45,
+        "integ_step_bg_shift_x_px": -138.9,
+        "final_bg_shift_resp": 0.155,
+        "last_rows": [
+          [
+            0.951,
+            -0.6547,
+            0.6555,
+            -76.13,
+            -81.59,
+            0.0214
+          ],
+          [
+            1.019,
+            -0.6547,
+            0.6555,
+            -89.27,
+            -95.37,
+            0.0214
+          ],
+          [
+            1.083,
+            -0.7004,
+            0.7011,
+            -104.86,
+            -110.39,
+            0.0273
+          ],
+          [
+            1.151,
+            -0.7423,
+            0.743,
+            -118.85,
+            -125.77,
+            0.0345
+          ],
+          [
+            1.221,
+            -0.7423,
+            0.743,
+            -131.59,
+            -138.9,
+            0.0345
+          ]
+        ],
+        "max_abs_w_meas": 0.7423,
+        "mean_w_meas_late": -0.5524,
+        "mean_gyro_z_imu_late": 0.5532
+      },
+      "interpretation": "w_cmd=+0.5 -> filtered twist.angular.z ~ +0.56..+0.69 rad/s (CCW/left), raw IMU gyro z ~ -0.55 rad/s (opposite sign), image background shifts +x_px (camera turned left)."
+    }
+  }
+}

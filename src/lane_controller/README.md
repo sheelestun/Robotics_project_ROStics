@@ -58,3 +58,13 @@ ros2 run lane_controller lane_controller --ros-args \
 ```
 
 Эта конфигурация включает управление и использует время симуляции. Для выбранного профиля укажи `selected.yaml` в той же папке. [Сравнение профилей и команды проверки](../../evidence/stage4/README.md)
+
+## Полный круг AutoRace 2026
+
+```bash
+ros2 launch lane_controller autorace.launch.py
+```
+
+Запуск поднимает мир Gazebo и ноду `race` с `use_sim_time=true`. Она читает `/camera/image_raw`, `/scan`, `/imu` и `/odom`, публикует `TwistStamped` в `/cmd_vel` и состояние маршрута в `/race/status`. Профиль скоростей задаётся аргументом `params_file`, по умолчанию используется `config/race.yaml`. На красном ожидается `WAIT_GREEN` с нулевой командой. При устаревании данных команда обнуляется, а в диагностике появляется причина.
+
+[Запуск с автоматическим судейством и подсчётом очков](../../README.md#контрольный-заезд)

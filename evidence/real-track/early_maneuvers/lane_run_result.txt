@@ -1,0 +1,2 @@
+SUMMARY: {"stop_reason": "lost_lane(l:win_empty|r:ok)", "drive_wall_time_s": 2.535, "frames": 23, "near_valid_pct": 69.6, "both_valid_pct": 69.6, "dist_from_start_m": 0.0324, "path_len_m": 0.0313, "last_pos": [0.0081, 0.0258], "start_pos": [0.0019, -0.006]}
+cleanup: hold_disarm=True skip_end=0.0

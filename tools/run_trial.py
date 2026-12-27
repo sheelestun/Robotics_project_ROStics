@@ -3,7 +3,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import csv
 import json
-from math import atan2, cos, hypot
+from math import atan2, cos, dist, hypot
 import os
 from pathlib import Path
 import random
@@ -20,7 +20,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
-from referee_console.sim_track_control import set_gate, set_layout, set_light
+from referee_console.sim_track_control import GATE_POSE, set_gate, set_layout, set_light
 from sensor_msgs.msg import Image
 from tf2_msgs.msg import TFMessage
 
@@ -34,12 +34,13 @@ class Trial(Node):
         self.info = {}
         self.rows = []
         self.light = 'red'
-        self.gate = 'closed'
+        self.gate = None
         self.bridge = CvBridge()
         self.frame_time = -1.0
         self.images = []
         self.last_log = -5
         self.create_subscription(TFMessage, '/trial/poses', self.on_pose, qos_profile_sensor_data)
+        self.create_subscription(TFMessage, '/trial/world_poses', self.on_world_pose, qos_profile_sensor_data)
         self.create_subscription(Odometry, '/odom', self.on_odom, qos_profile_sensor_data)
         self.create_subscription(TwistStamped, '/cmd_vel', self.on_command, 10)
         self.create_subscription(DiagnosticArray, '/race/status', self.on_status, 10)
@@ -56,6 +57,14 @@ class Trial(Node):
         p, q = transform.translation, transform.rotation
         yaw = atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y**2 + q.z**2))
         self.pose = p.x, p.y, yaw
+
+    def on_world_pose(self, msg):
+        # Some bridge versions leave the child frame names empty.
+        for entry in msg.transforms:
+            p = entry.transform.translation
+            if dist((p.x, p.y, p.z), GATE_POSE) < 0.0001:
+                self.gate = 'open' if abs(entry.transform.rotation.x) > 0.5 else 'closed'
+                return
 
     def on_odom(self, msg):
         self.velocity = msg.twist.twist.linear.x, msg.twist.twist.angular.z
@@ -79,7 +88,8 @@ class Trial(Node):
 
     def ready(self):
         return (self.now() > 0 and self.pose is not None and self.cmd is not None
-                and self.velocity is not None and self.frame is not None and self.state)
+                and self.velocity is not None and self.frame is not None
+                and self.gate is not None and self.state)
 
     def sample(self):
         t = self.now()
@@ -122,6 +132,21 @@ class Trial(Node):
             future = pool.submit(action, *args)
             self.spin_until(future.done)
             future.result()
+
+    def open_gate(self):
+        for attempt in range(2):
+            try:
+                self.change(set_gate, 'open')
+            except RuntimeError as err:
+                if 'Service call timed out' not in str(err):
+                    raise
+                if self.gate != 'open':
+                    if attempt == 0:
+                        continue
+                    raise
+                print('Gazebo pose confirms the gate opened after the service reply timed out')
+            self.spin_until(lambda: self.gate == 'open', budget=5)
+            return
 
     def run(self, first, occupied, rng, factor):
         self.spin_until(self.ready, 120)
@@ -166,8 +191,7 @@ class Trial(Node):
             elif hold is None:
                 hold = self.now()
             elif self.gate == 'closed' and self.now() - hold >= 3.5:
-                self.change(set_gate, 'open')
-                self.gate = 'open'
+                self.open_gate()
             if self.state == 'DONE':
                 self.wait(1.5)
                 return
@@ -209,9 +233,12 @@ def main():
     if not args.gui:
         run.append('gz_args:=-r -s --headless-rendering autorace_2026.sdf')
     topic = '/world/autorace_2026/dynamic_pose/info'
+    world_topic = '/world/autorace_2026/pose/info'
     bridge = ['ros2', 'run', 'ros_gz_bridge', 'parameter_bridge',
               topic + '@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V',
-              '--ros-args', '-r', topic + ':=/trial/poses']
+              world_topic + '@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V',
+              '--ros-args', '-r', topic + ':=/trial/poses',
+              '-r', world_topic + ':=/trial/world_poses']
     rclpy.init()
     trial = Trial(args.output)
     processes = []

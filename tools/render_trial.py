@@ -68,7 +68,7 @@ def base_frame(draw):
     cv2.rectangle(board, lo, hi, INK, 4)
     frame[112:754, 32:742] = cv2.resize(board, (710, 642), interpolation=cv2.INTER_AREA)
     free = 'слева' if draw['occupied'] == 'right' else 'справа'
-    label(frame, (32, 770), f"Первый блок {SIDE[draw['first']}. Свободная клетка {free}.", 18, MUTED)
+    label(frame, (32, 770), f"Первый блок {SIDE[draw['first']]}. Свободная клетка {free}.", 18, MUTED)
     return frame
 
 

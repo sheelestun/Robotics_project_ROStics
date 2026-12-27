@@ -1,0 +1,74 @@
+{
+  "phases": {
+    "leg1_fwd_30cm": {
+      "reached_trigger": true,
+      "abort": "",
+      "drive_time_s": 2.311,
+      "trigger_dist_m": 0.2079,
+      "final_dist_m": 0.2899
+    },
+    "turn1_180": {
+      "turned_deg_in_turn_dir": 166.8,
+      "psi_change_deg": -166.8,
+      "abs_err_from_180_deg": 13.2,
+      "trims": [
+        {
+          "trim": 1,
+          "w": 0.6,
+          "after_prog_deg": 166.78
+        },
+        {
+          "trim": 2,
+          "w": 0.6,
+          "after_prog_deg": 166.8
+        }
+      ],
+      "abort": ""
+    },
+    "leg2_back_30cm": {
+      "reached_trigger": true,
+      "abort": "",
+      "drive_time_s": 2.444,
+      "trigger_dist_m": 0.2116,
+      "final_dist_m": 0.2875
+    },
+    "turn2_180": {
+      "turned_deg_in_turn_dir": 197.04,
+      "psi_change_deg": -197.04,
+      "abs_err_from_180_deg": 17.04,
+      "trims": [
+        {
+          "trim": 1,
+          "w": -0.6,
+          "after_prog_deg": 197.02
+        },
+        {
+          "trim": 2,
+          "w": -0.6,
+          "after_prog_deg": 197.04
+        }
+      ],
+      "abort": ""
+    }
+  },
+  "notes": [],
+  "params": {
+    "ARMING_SKIPCHK": 0.0,
+    "CRUISE_SPEED": 0.800000011920929,
+    "MOT_THR_MAX": 75.0,
+    "WENC_CPR": 3438.0,
+    "WENC_RADIUS": 0.0430000014603138
+  },
+  "final_return": {
+    "leg1_dist_m": 0.2899,
+    "turn1_deg_in_dir": 166.8,
+    "leg2_dist_m": 0.2875,
+    "turn2_deg_in_dir": 197.04,
+    "final_pos_dist_to_start_m": 0.0838,
+    "total_heading_change_deg": -367.0,
+    "final_heading_err_from_start_deg": -7.0,
+    "leg2_abort": ""
+  },
+  "hold_disarm_verified": true,
+  "skip_end": 0.0
+}

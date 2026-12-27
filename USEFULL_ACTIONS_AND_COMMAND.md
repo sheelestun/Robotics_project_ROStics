@@ -46,7 +46,7 @@ colcon test --packages-select lane_controller --python-testing pytest --event-ha
 colcon test-result --test-result-base build/lane_controller --verbose
 ```
 
-Ожидаем 23 успешных теста для детектора и регулятора.
+Ожидаем 32 успешных теста для детектора, регулятора и полного маршрута.
 
 Запусти AutoRace в терминале 1, а ноду в терминале 2.
 
@@ -103,3 +103,77 @@ python3 evidence/stage3/verify.py route --params-file src/lane_controller/config
 ```
 
 В конце ожидается `reached_exit=True`. Передача управления, запись графика, видео и полное сравнение описаны в [этапе 4](evidence/stage4/README.md).
+
+## Физический робот robocar (Orange Pi + Pixhawk micro-ROS)
+
+Полный профиль и ограничения — [документ платформы](docs/real-track-platform.md). Все команды на роботе выполняются в окружении:
+
+```bash
+source /opt/ros/lyrical/setup.bash
+source /home/orangepi/ardu_ws/install/setup.bash
+export ROS_DOMAIN_ID=23 ROS2CLI_DISABLE_DAEMON=1
+```
+
+### Офлайн-тесты реальных контроллеров (на ноутбуке, без ROS)
+
+```bash
+python3 -m pytest -q tools/real_robot/tests
+```
+
+Ожидается `10 passed` (unit-тесты чистых ядер и 4 сценарных мок-прогона: спринт/тормоз, доводка, светофор с отказами камеры, реактивный объезд с запретом взвода на небезопасном старте). [Код и описание](tools/real_robot/README.md)
+
+### Развёртывание и проверка без движения моторов
+
+На роботе должен работать один `micro_ros_agent` (`serial --dev /dev/ttyS3 -v 2`) — после перезагрузки сам не стартует. Затем с ноутбука:
+
+```bash
+tools/real_robot/deploy_to_robot.sh orangepi@<IP_ROBOTA>
+ssh orangepi@<IP_ROBOTA> /home/orangepi/run_sprint_real.sh --check-only
+```
+
+Ожидается `DEPLOY_OK` и в JSON `CHECK_ONLY_RESULT`: `hold_disarm_verified: true`, `armed: false`, `mode: 4`, `ARMING_SKIPCHK: 0`, `prearm: "true"`, свежий `scan_age_s`, `camera_ok: true`. Если `prearm` равен `"false"` при `Hold+Disarm` — нажать один раз маленькую красную кнопку Safety на кронштейне корпуса. `ARMING_SKIPCHK` не менять.
+
+### Проверка знака поворота на текущей прошивке (после перепрошивки / перезагрузки)
+
+Нужны свободные `~1,5 м` впереди (две короткие дуги вперёд, лидар не нужен). На роботе:
+
+```bash
+python3 /home/orangepi/calib_turn_sign.py
+```
+
+Ожидается `/home/orangepi/calib_turn_result.json`: в `pos_w` (`w_cmd = +0,5`) `mean_w_meas_late > 0` (около `+0,55…+0,69`), сырой гироскоп `mean_gyro_z_imu_late < 0`, сдвиг фона в камере вправо. [Эталон](evidence/real-track/calib_turn_result.json)
+
+### Станция 1 (светофор) + станция 2 (спринт и тормоз)
+
+На ноутбуке запустить светофор (один из вариантов, оба слушают HTTP-порт `18765`):
+
+```bash
+python3 tools/real_robot/traffic_light_screen.py
+# или: python3 tools/real_robot/run_tl_web.py
+```
+
+На роботе выполнить (из `/home/orangepi`, подключив окружение ROS):
+
+```bash
+./run_sprint_real.sh --light-test --sprint 0.45 --brake-target 1.4 \
+  --light-url http://<IP_НОУТБУКА>:18765 --out-prefix /home/orangepi/light_ok
+# либо полный спринт 2,7 м без светофора:
+./run_sprint_real.sh --sprint 0.5 --brake-target 2.7 --out-prefix /home/orangepi/sprint3
+```
+
+Ожидаемый результат проверенных пресетов: `stop_reason=station2_done`, `hold_disarm=True`, `skip_end=0.0`. В `light-test` светофор `5/5` (смещение `1,4 мм`, старт после камерного зелёного), выдержка тормоза `~1,24 с`. В полном спринте остановка около `2,70 м` с выдержкой `~1,24 с` (`6/6` по физическому критерию стоянки). Пояснение разницы с `ptp 3 мм` на EKF — [в документе](docs/real-track-platform.md#особенность-проверки-остановки-по-score_trialpy-на-ekf-одометрии).
+
+### Объезд препятствий слева (проверенный пресет конкретной расстановки)
+
+Пресет `avoid_v5` работает для расстановки с чёрной сумкой на `S≈0,77 м`, бирюзовой сумкой на `S≈1,22 м` и вертикальной красной коробкой на `S≈1,64 м`. На другой расстановке пересчитать `knots` и `extra-boxes` по свежему скану или запускать реактивный режим для лидарно-видимых блоков без `--fixed-knots`. На роботе в `/home/orangepi`:
+
+```bash
+./run_obstacle_real.sh \
+  --fixed-knots "0,0;0.2,0;0.64,0.32;0.96,0.32;1.22,0.16;1.6,0.25;2.3,0.25" \
+  --extra-boxes "0.68,0.85,-0.04,0.11;1.54,1.74,-0.15,0.05;1.16,1.33,0.42,0.56" \
+  --v-cruise 0.18 --min-start-front-clear 0.45 \
+  --live-clear-stop 0.03 --extra-box-slow 0.055 --extra-box-stop 0.035 \
+  --no-cam-guard --out-prefix /home/orangepi/avoid_v5
+```
+
+Ожидается `stop_reason=avoidance_complete`, `final_s` около `2,33 м`, `min_live_body_clearance_m` около `0,055 м`, `hold_disarm=True`, `skip_end=0.0`. Карты и кадры см. в [evidence](evidence/real-track/obstacle_avoid_left_v5/).

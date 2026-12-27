@@ -1,0 +1,41 @@
+{
+  "phases": {
+    "leg1_fwd": {
+      "drive_s": 3.213,
+      "trigger_d": 0.2156,
+      "leg_dist_m": 0.3041,
+      "timeout": false
+    },
+    "turn1": {
+      "turn_s": 2.652,
+      "turned_deg_in_dir": 170.09,
+      "abs_err_from_180": 9.91,
+      "timeout": false
+    },
+    "leg2_back": {
+      "drive_s": 2.703,
+      "trigger_d": 0.2104,
+      "leg_dist_m": 0.2786,
+      "timeout": false
+    },
+    "turn2": {
+      "turn_s": 3.497,
+      "turned_deg_in_dir": 184.85,
+      "abs_err_from_180": 4.85,
+      "timeout": false
+    }
+  },
+  "notes": [],
+  "hold_disarm_verified": true,
+  "summary": {
+    "mission_wall_time_s": 12.689,
+    "leg1_dist_m": 0.3041,
+    "turn1_deg": 170.09,
+    "leg2_dist_m": 0.2786,
+    "turn2_deg": 184.85,
+    "final_pos_dist_to_start_m": 0.1198,
+    "total_heading_change_deg": -358.71,
+    "final_heading_err_from_start_deg": 1.29
+  },
+  "skip_end": 0.0
+}
