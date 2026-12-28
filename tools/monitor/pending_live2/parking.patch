@@ -1,0 +1,20 @@
+--- a/lane_course/race.py
++++ b/lane_course/race.py
+@@ -88,14 +88,15 @@
+     def _turn(self, pose, stopped):
+         entering = self.state == 'TURN_IN'
+         error = angle_error(pi / 2 if entering else 0.0, pose[2])
+-        if abs(error) <= 0.012:
++        # Start coasting within 4 degrees, accept only within 2 degrees at rest.
++        if abs(error) <= (0.035 if stopped else 0.070):
+             if stopped:
+                 if entering:
+                     self._enter('PARK_IN', [self.entry, self.parked])
+                 else:
+                     self._enter('TO_GATE', course.to_barrier(self.bay))
+             return STOP
+-        speed = min(1.05, 4.0 * abs(error), sqrt(3.2 * abs(error)))
++        speed = min(1.05, 2.3 * abs(error), sqrt(3.2 * abs(error)))
+         return 0.0, copysign(speed, error)
+ 
+     def _follow(self, pose, scene):
