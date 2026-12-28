@@ -1,0 +1,46 @@
+--- a/lane_course/race.py
++++ b/lane_course/race.py
+@@ -109,6 +109,20 @@
+         elif self.state == 'BUMPS_ZIGZAG':
+             if y > 1.12:
+                 speed, lookahead = v.zigzag, 0.155
++            # Join the free-side line before finishing the last zigzag.
++            if (0.30 < x <= 0.62 and y > 1.34 and scene.first in ('left', 'right')
++                    and abs(angle_error(pose[2], pi)) < 1.0):
++                self.first = scene.first
++                route = course.roadworks(self.first)
++                peak = next(i for i, (px, _) in enumerate(route)
++                            if px <= course.BLOCK_X[0]-0.009)
++                target = route[peak][1]
++                # Ease into the offset, then hold it alongside the first box.
++                span = x-0.09
++                lead = [(x-span*t, y+(target-y)*t*t*(3-2*t))
++                        for t in (i/24 for i in range(25))]
++                self._enter('ROADWORKS', lead + route[peak:])
++                return self._follow(pose, scene)
+             stop = scene.first is None
+         elif self.state == 'ROADWORKS':
+             if y > 1.34 and x > -1.60:
+--- a/lane_course/observations.py
++++ b/lane_course/observations.py
+@@ -104,6 +104,20 @@
+             near = abs(wx - BLOCK_X[0]) < 0.12
+             sides = [side for side, cy in BLOCK_Y.items()
+                      if np.count_nonzero(near & (abs(wy - cy) < 0.145)) >= 3]
++            # Real boxes can present a face closer than the banner centre.
++            # Only accept a compact cluster on one side of the centreline.
++            if 0.30 < x < 0.86 and y > 1.28 and cos(pose[2]) < -0.5:
++                region = (wx > -0.32) & (wx < 0.08) & (u > 0.18) & (abs(wy-1.72) < 0.34)
++                if region.any():
++                    face = region & (wx >= wx[region].max()-0.12)
++                    offsets = wy[face]-1.72
++                    sides = []
++                    if (np.ptp(wy[region]) <= 0.29 and len(offsets) >= 4 and 0.04 <= np.ptp(offsets) <= 0.29
++                            and abs(np.median(offsets)) >= 0.07):
++                        if offsets.min() > -0.02:
++                            sides = ['right']
++                        elif offsets.max() < 0.02:
++                            sides = ['left']
+             self.scene.first = self.blocks.vote(sides[0] if len(sides) == 1 else None)
+ 
+         if self.scene.free is None and x < -1.55 and -0.15 < y < 1.05:
