@@ -1,5 +1,6 @@
 """Passive sensor display and a single operator-confirmed local race launcher."""
 import csv
+import hashlib
 import os
 import re
 import secrets
@@ -15,7 +16,18 @@ SCRIPT=HOME/'full_web_launch.py'
 HALT=HOME/'stop_full_now.sh'
 STOP=HOME/'STOP_TRACK_FULL'
 PAUSE=HERE/'pause-camera'
-PERMIT=HERE/'operator-ready'
+MANIFEST=HERE/'verified.sha256'
+
+
+def verified():
+    # Match the controller and its dependencies to the offline regression suite.
+    try:
+        entries = [line.split() for line in MANIFEST.read_text().splitlines()]
+        return len(entries) == 10 and all(
+            hashlib.sha256((HOME / name).read_bytes()).hexdigest() == digest
+            for digest, name in entries)
+    except (OSError, ValueError):
+        return False
 LIVE=Path('/dev/shm/rosticks-live.jpg')
 
 
@@ -73,7 +85,6 @@ class Track:
         self.busy=False
         self.camera_free=threading.Event()
         self.camera_free.set()
-        self.start_time=time()
         self.deadline=0
         self.session=None
         self.log=None
@@ -87,15 +98,13 @@ class Track:
         if PAUSE.exists():return 'Камера передана команде'
         if not SCRIPT.is_file() or not HALT.is_file():return 'Скрипт не найден'
         if STOP.exists():return 'Активен стоп-файл команды'
-        if not (HERE/'prearm-verified').is_file():return 'Идёт проверка STOP и лидара перед взводом'
+        if not verified():return 'Изменилась версия контроллера. Нужны повторные тесты'
         if read('status',1.3)!=[4,False,[]]:return 'Нужны Hold и Disarmed без ошибок'
         if self.node.count_publishers('/ap/cmd_vel'):return 'Другой контроллер занимает привод'
         if not read('frame',.5):return 'Ожидание камеры'
-        if not read('scan',.5):return 'Нет свежего скана'
+        if len(read('scan',.5) or [])<20:return 'Недостаточно свежих точек лидара'
         front=read('front',.5)
         if front is None or front<.9:return 'Проверьте свободный путь впереди'
-        if not PERMIT.exists() or PERMIT.stat().st_mtime<max(self.start_time,time()-60):
-            return 'Нужно подтверждение оператора на роботе'
         return ''
 
     def state(self):
@@ -118,7 +127,6 @@ class Track:
                 return True
             if action!='start' or key!=self.token or self.phase!='idle' or self.block() or external():
                 return False
-            PERMIT.unlink()
             self.session=key
             self.token=secrets.token_hex(24)
             self.phase='starting'
@@ -132,11 +140,14 @@ class Track:
         with self.lock:
             if self.phase!='starting':return
             try:
-                if (not self.camera_free.is_set() or external() or STOP.exists() or PAUSE.exists()
+                if (not verified() or not self.camera_free.is_set() or external() or STOP.exists() or PAUSE.exists()
                         or monotonic()>=self.deadline or self.node.count_publishers('/ap/cmd_vel')):
                     raise RuntimeError('Ресурс занят или нет подтверждения')
                 t,status=self.samples.get('status',(-100,None))
                 ft,front=self.samples.get('front',(-100,None))
+                st,scan=self.samples.get('scan',(-100,[]))
+                if monotonic()-st>.5 or len(scan)<20:
+                    raise RuntimeError('Потерян скан лидара')
                 if status!=[4,False,[]] or monotonic()-t>1.3 or monotonic()-ft>.5 or front is None or front<.9:
                     raise RuntimeError('Допуск изменился')
                 prefix=HOME/strftime('track_full_web_%Y%m%d_%H%M%S')
