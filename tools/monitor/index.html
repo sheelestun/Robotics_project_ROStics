@@ -9,9 +9,16 @@ figure{margin:14px 0 0;background:#050d12;display:grid;place-items:center;aspect
 #controls button{font:700 17px system-ui;min-width:120px;padding:13px;border:0;border-radius:10px;color:#071619}
 #start{background:var(--mint)}#start:disabled{opacity:.42;cursor:not-allowed}#stop{background:#ff806d}
 #condition{flex:1;min-width:180px}#notice{color:#ffbc83}
+#modes{display:flex;gap:4px;flex-wrap:wrap;margin-top:12px}
+#modes button.on{background:#63efcb;color:#091117}#modes button{padding:7px 12px}
+#diagnostic,#logline,#distance{font:14px/1.6 system-ui;margin-top:10px;overflow-wrap:anywhere}
+#logline{font:13px/1.6 monospace;color:#abc1ce}
+#archive{margin-top:16px}#slide{width:100%;accent-color:var(--mint)}#still{max-width:640px;border-radius:10px;margin:12px auto}
+#events{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+select{max-width:100%;padding:8px;color:white;background:#152733;border-radius:8px}
 </style>
 <header><h1><b>///</b> ROStics <span> / AutoRace 2026</span></h1><small id="live">Подключение…</small></header>
-<article id="controls"><button id="start" disabled>▶ Старт</button><button id="stop">■ Стоп</button>
+<article id="controls"><button id="start" disabled>▶ Запуск скрипта</button><button id="stop">■ Стоп</button>
 <span id="condition" role="status">Проверка допуска…</span><strong id="notice" role="alert"></strong></article>
 <section>
 <div><span>Pixhawk</span><strong id="mode">—</strong></div>
@@ -21,9 +28,14 @@ figure{margin:14px 0 0;background:#050d12;display:grid;place-items:center;aspect
 <div><span>Поворот EKF · рад/с</span><strong id="yaw">—</strong></div>
 </section>
 <main><article><div class="row"><h2>Бортовая камера</h2><button id="toggle">Пауза</button></div>
-<figure><span id="hint">Ждём кадр…</span><img id="photo" alt=""></figure></article>
+<div id="modes"><button class="on" data-path="/overlay">Разметка</button><button data-path="/camera">Оригинал</button><button data-path="/masks">Маски</button></div><figure><span id="hint">Ждём кадр…</span><img id="photo" alt=""></figure><p id="diagnostic"></p><small>Жёлтый и голубой — маски линий. Крест — центр кадра, стрелка — центр полосы. Круг — кандидат светофора. Анализ панели независим от скрипта.</small></article>
 <article><div class="row"><h2>Лидар</h2><button id="zoom">Радиус 4 м</button></div>
-<canvas id="radar" width="640" height="640"></canvas><div class="row"><span id="returns"></span><span>↑ вперёд по ходу робота</span></div></article></main>
+<canvas id="radar" width="640" height="640"></canvas><p id="distance"></p><div class="row"><span id="returns"></span><span>↑ вперёд по ходу робота</span></div></article></main><article><h2>Последняя строка журнала заезда</h2><p id="logline"></p></article>
+<article id="archive"><div class="row"><h2>Разбор заезда</h2><select id="attempt"></select><button id="refresh">Обновить</button></div>
+<small>Запись камеры начинается до движения. У видео и команд разные шкалы времени.</small>
+<img id="still" alt="Кадр из архива" hidden><label id="moment"></label><input id="slide" type="range" min="0" value="0">
+<div id="events"></div><label id="values"></label><input id="clock" type="range" min="0" value="0" style="width:100%">
+</article>
 <article><div class="row"><h2>Автооценка заезда</h2><span id="source"></span><output id="score"></output></div>
 <progress max="50" id="bar"></progress><div id="list"></div>
 <footer><button id="save" disabled>Скачать результат</button><small id="details"></small></footer>
@@ -42,7 +54,7 @@ function stopRun(){
 }
 $('stop').onclick=stopRun
 $('start').onclick=async()=>{
- if(!control?.ready||busy||paused||!confirm('Начать движение по полосе и подсчёт баллов? Убедитесь, что трасса свободна и доступно отключение питания.'))return
+ if(!control?.ready||busy||paused||!confirm('Запустить full_web_launch.py? Скрипт сам включает привод и начинает заезд. Убедитесь, что трасса свободна и доступно отключение питания.'))return
  busy=true
  $('start').disabled=true
  const key=control.token
@@ -58,6 +70,11 @@ setInterval(()=>{
 function leave(){if(runKey)stopRun()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()})
 window.addEventListener('pagehide',leave)
+let cameraPath='/overlay'
+for(const b of document.querySelectorAll('#modes button'))b.onclick=()=>{
+ cameraPath=b.dataset.path
+ for(const x of b.parentNode.children)x.classList.toggle('on',x===b)
+}
 let radius=4, paused=false, frameURL
 $('zoom').onclick=()=>{radius=radius===4?2:radius===2?8:4;$('zoom').textContent='Радиус '+radius+' м'}
 function plot(points){
@@ -67,24 +84,34 @@ function plot(points){
  for(let i=1;i<=4;i++){
  c.beginPath();c.arc(0,0,74*i,0,Math.PI*2);c.stroke();c.fillText(radius*i/4+' м',8,74*i-6)}
  c.beginPath();c.moveTo(-296,0);c.lineTo(296,0);c.moveTo(0,-296);c.lineTo(0,296);c.stroke()
+ c.fillStyle='#153943'
+ const half=296*.13/radius
+ c.fillRect(-half,-320,2*half,320)
  c.fillStyle='#63efcb'
- for(const [x,y] of points||[])if(Math.hypot(x,y)<=radius)c.fillRect(-x*296/radius-2,(.13-y)*296/radius-2,5,5)
+ for(const [x,y] of points||[])if(Math.hypot(x,y)<=radius){
+ c.fillStyle=Math.abs(x)<.13&&y>.13?(y<1.03?'#ff806d':'#ffd36a'):'#63efcb'
+ c.fillRect(-x*296/radius-2,(.13-y)*296/radius-2,5,5)}
  c.fillStyle='#ffae70';c.beginPath();c.moveTo(0,-13);c.lineTo(10,10);c.lineTo(-10,10);c.fill()
  $('returns').textContent=points?.length?points.length+' точек за скан':points?'Нет отражений':'Нет свежего скана'
 }
 async function get(path){
- const r=await fetch(path,{signal:AbortSignal.timeout(1800)})
+ const r=await fetch(path,{signal:AbortSignal.timeout(8500)})
  if(!r.ok)throw Error()
  return r
 }
-async function state(){
+let lastScan=0,lastPicture=0
+async function state(){try{
  let d
- try{d=await (await get('/state')).json()}catch{}
+ const before=performance.now();try{d=await (await get('/state')).json()}catch{}
  control=d?.control
  if(control?.phase==='idle'&&!busy)runKey=null
  $('start').disabled=busy||paused||!control?.ready
- $('condition').textContent=!control?'Нет связи':control.phase==='stopping'?(control.reason.includes('не подтверждена')?control.reason:'Проверяем остановку…'):control.phase==='running'?'Движение по полосе · до 0,10 м/с':control.phase==='starting'?'Запуск…':paused?'Включите камеру':control.ready?'Готов к старту':control.reason
+ $('condition').textContent=!control?'Нет связи':control.phase==='stopping'?(control.reason.includes('не подтверждена')?control.reason:'Проверяем остановку…'):control.phase==='running'?'Скрипт запущен':control.phase==='starting'?'Запуск…':paused?'Включите камеру':control.ready?'Готов к старту':control.reason
  if(control?.phase==='idle'&&d?.status?.[0]===4)$('notice').textContent=''
+ const info=d?.vision
+ $('diagnostic').textContent=info?[info.source,info.reason,info.offset==null?'':('Смещение '+info.offset+' px'),({green:'Зелёный',yellow:'Жёлтый',red:'Красный'}[info.signal]||'Сигнал не найден')].filter(Boolean).join(' · '):'Нет свежего кадра'
+ $('distance').textContent=d?.scan?'Впереди '+(d.front==null?'нет отражений':d.front.toFixed(2)+' м')+' · скан до '+(d.scan_age+(performance.now()-before)/1000).toFixed(2)+' с назад':'Нет свежего скана'
+ $('logline').textContent=d?.log||'Нет данных'
  const s=d?.status
  $('live').textContent=!d?'Нет связи':!s?'Нет статуса Pixhawk':s[2].length?'Failsafe '+s[2].join(', '):'● Телеметрия · '+new Date().toLocaleTimeString()
  $('live').className=!s||s[2].length?'warn':''
@@ -92,14 +119,18 @@ async function state(){
  $('arm').textContent=s?(s[1]?'ARMED':'Disarmed'):'—'
  $('arm').className=s?.[1]?'warn':''
  for(const [id,x] of [['speed',d?.speed?.[0]],['yaw',d?.speed?.[1]],['cmd',d?.cmd?.[0]]])$(id).textContent=x?.toFixed(3)??'—'
- render(d?.race);plot(d?.scan);setTimeout(state,250)
+ if(d?.scan){plot(d.scan);lastScan=Date.now()}
+ else $('returns').textContent=lastScan?'Скан устарел · '+Math.round((Date.now()-lastScan)/1000)+' с назад':'Нет скана'
+ if(d)render(d.race)
+ }finally{setTimeout(state,250)}
 }
 async function camera(){
  let blob
- if(!paused&&!document.hidden)try{blob=await (await get('/camera')).blob()}catch{}
- if(frameURL)URL.revokeObjectURL(frameURL)
- if(blob&&!paused){$('photo').src=frameURL=URL.createObjectURL(blob);$('hint').textContent=''}
- else{$('photo').removeAttribute('src');$('hint').textContent=paused?'Камера на паузе':'Нет кадра'}
+ if(!paused)try{blob=await (await get(cameraPath)).blob()}catch{}
+ if((blob||paused)&&frameURL)URL.revokeObjectURL(frameURL)
+ if(blob&&!paused){lastPicture=Date.now();$('photo').src=frameURL=URL.createObjectURL(blob);$('hint').textContent=''}
+ else if(!paused&&lastPicture){$('hint').textContent='Кадр устарел · '+Math.round((Date.now()-lastPicture)/1000)+' с назад'}
+ else{lastPicture=0;$('photo').removeAttribute('src');$('hint').textContent=paused?'Камера на паузе':'Нет кадра'}
  setTimeout(camera,blob?100:700)
 }
 $('toggle').onclick=()=>{if(!paused)leave();paused=!paused;$('toggle').textContent=paused?'Продолжить':'Пауза'}
@@ -126,5 +157,38 @@ function render(r){
  }
 }
 $('save').onclick=()=>{const a=document.createElement('a');a.href='data:application/json,'+encodeURIComponent(JSON.stringify(result,null,2));a.download='score.json';a.click()}
-render();state();camera()
+let attempts=[]
+function showRun(){
+ const r=attempts[$('attempt').selectedIndex]
+ if(!r)return
+ $('slide').max=r.frames.length-1
+ $('clock').max=Math.max(0,r.rows.length-1)
+ $('slide').value=$('clock').value=0
+ $('slide').oninput=()=>{
+ const f=r.frames[$('slide').value]
+ $('still').hidden=false
+ $('still').src='/archive/'+r.name+'/'+f
+ $('moment').textContent='Камера · '+f.slice(2,-4)+' с'
+ }
+ $('clock').oninput=()=>{
+ const x=r.rows[$('clock').value]
+ if(x)$('values').textContent='Заезд · '+x.t+' с · '+x.state+' · '+x.reason+' · команда '+Number(x.cmd_v).toFixed(2)+' м/с · поворот '+Number(x.cmd_w).toFixed(2)+' рад/с · впереди '+(x.fx>=30?'—':x.fx+' м')
+ }
+ $('events').replaceChildren()
+ for(const [t,stage,reason] of r.events){
+ const b=document.createElement('button')
+ b.textContent=Number(t).toFixed(1)+' с · '+stage+' '+reason
+ b.onclick=()=>{const i=r.rows.findIndex(x=>Number(x.t)>=Number(t));$('clock').value=i<0?r.rows.length-1:i;$('clock').oninput()}
+ $('events').append(b)
+ }
+ $('slide').oninput();$('clock').oninput()
+}
+$('attempt').onchange=showRun
+$('refresh').onclick=async()=>{
+ try{attempts=await (await get('/history')).json()
+ $('attempt').replaceChildren(...attempts.map(r=>new Option(r.name)))
+ if(!attempts.length)$('moment').textContent='Записей пока нет'
+ showRun()}catch{$('moment').textContent='Архив недоступен'}
+}
+render();state();camera();$('refresh').click()
 </script></html>

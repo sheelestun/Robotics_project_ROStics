@@ -1,3 +1,5 @@
+**28 декабря.** [Актуальный порядок и блокировки](../../log/actions/2026-12-28-live.md). Ниже описана предыдущая версия.
+
 # Панель робота
 
 На Orange Pi с ROS Lyrical, cv2 и собранным ~/ardu_ws использовать tools/monitor внутри полного checkout с src/my_robot либо скопировать папку в ~/rosticks-setup/monitor, а в её assets поместить tools/{score_trial,banner}.py, src/lane_controller/lane_controller и src/my_robot/robot_bringup/worlds/autorace_2026/meshes/surface-08.stl с сохранением путей. В server.py указаны адрес NetBird робота 100.107.245.65 и разрешённый ноутбук 100.107.134.113. При смене адресов обновить проверку клиента, Host и адрес сервера. Не открывать порт в публичную сеть.

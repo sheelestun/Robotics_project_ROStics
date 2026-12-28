@@ -1,3 +1,5 @@
+**28 декабря.** [Панель, датчики и ограничения запуска](log/actions/2026-12-28-live.md). Старые инструкции запуска ниже не применять к текущему контроллеру.
+
 # ROStics · передача физического робота AutoRace 2026
 
 Снимок на 26 декабря 2026 года. Ветка [autorace-2026-sim](https://github.com/sheelestun/Robotics_project_ROStics/tree/autorace-2026-sim), код панели [6b78b60](https://github.com/sheelestun/Robotics_project_ROStics/commit/6b78b60). Инструкция для уже настроенного Orange Pi 5 с ROS 2 Lyrical и Pixhawk1 с ArduRover 4.7.2.

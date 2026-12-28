@@ -1,3 +1,4 @@
+import gzip
 """NetBird sensor monitor. Operator-controlled lane following."""
 import json
 import logging
@@ -13,7 +14,9 @@ import cv2
 import rclpy
 from judge import Judge, lamp
 from lane_controller.detector import detect_lane
-from race_control import Race
+from track_panel import Track, PAUSE, HOME, external, latest, history
+from vision import inspect_frame, jpg
+import re
 from ardupilot_msgs.msg import Status
 from geometry_msgs.msg import TwistStamped, PoseStamped
 from rclpy.qos import qos_profile_sensor_data as qos
@@ -50,6 +53,8 @@ def scan(msg):
             a = msg.angle_min + i * msg.angle_increment
             points.append([round(-r * math.sin(a), 3), round(-r * math.cos(a), 3)])
     update('scan', points)
+    ahead = [y-.13 for x,y in points if abs(x)<.13 and y>.13 and .1<=math.hypot(x,y)<=15]
+    update('front', round(min(ahead),3) if ahead else None)
 
 
 def velocity(key, msg):
@@ -58,33 +63,87 @@ def velocity(key, msg):
         update(key, v)
 
 
+pictures = {}
+
+
+def process(frame, source, stamp):
+    global pictures
+    judge.observe(frame)
+    signal = lamp(frame)
+    meta, view, masks = inspect_frame(frame, signal)
+    pictures = {'/camera':jpg(frame), '/overlay':jpg(view), '/masks':jpg(masks)}
+    update('vision', dict(meta,source=source,stamp=stamp))
+    update('frame', True)
+
+
 def camera():
+    cap = None
+    last = None
+    next_check = 0.
     while True:
-        sleep(.3)
-        if monotonic() - camera_requested > 3:
-            continue
-        cap = cv2.VideoCapture(0, cv2.CAP_V4L2)
         try:
-            cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-            while monotonic() - camera_requested < 3 and cap.isOpened():
-                ok, frame = cap.read()
-                if not ok:
-                    break
-                judge.observe(frame)
-                lane = detect_lane(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)).estimate
-                update('lane', (lane.center_x-lane.target_x)/frame.shape[1] if lane.valid else None)
-                signal = lamp(frame)
-                update('red', bool(signal and signal[0] in ('red', 'yellow')))
-                ok, data = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 70])
-                if ok:
-                    update('frame', data.tobytes())
-                sleep(.09)
-        except cv2.error as exc:
-            print(exc, flush=True)
-        finally:
-            cap.release()
+            now = monotonic()
+            if now > next_check:
+                race.busy = external()
+                next_check = now+.4
+            shared = PAUSE.exists() or race.busy or race.phase != 'idle'
+            if shared or now-camera_requested>30:
+                if cap is not None:
+                    cap.release()
+                    cap = None
+                race.camera_free.set()
+                if shared:
+                    path = latest()
+                    if path:
+                        stamp=path.stat().st_mtime
+                        if stamp!=last and time()-stamp<2.5:
+                            frame=cv2.imread(str(path))
+                            if frame is not None:
+                                process(frame,'Скрипт · 1 Гц',stamp)
+                                last=stamp
+                sleep(.15)
+                continue
+            if cap is None:
+                race.camera_free.clear()
+                if PAUSE.exists() or race.phase!='idle':
+                    continue
+                cap=cv2.VideoCapture(0,cv2.CAP_V4L2)
+                cap.set(cv2.CAP_PROP_FOURCC,cv2.VideoWriter_fourcc(*'MJPG'))
+                cap.set(cv2.CAP_PROP_FRAME_WIDTH,640)
+                cap.set(cv2.CAP_PROP_FRAME_HEIGHT,480)
+                cap.set(cv2.CAP_PROP_BUFFERSIZE,1)
+            ok,frame=cap.read()
+            if not ok:
+                cap.release()
+                cap=None
+                race.camera_free.set()
+                sleep(.45)
+                continue
+            process(frame,'Камера',time())
+            sleep(.095)
+        except Exception as exc:
+            print('camera:',exc,flush=True)
+            if cap is not None:
+                cap.release()
+                cap=None
+            race.camera_free.set()
+            sleep(.4)
+
+
+def log_line():
+    try:
+        d=json.loads((HOME/'track_live_status.json').read_text())
+        if d.get('phase')!='RUNNING':
+            return str(d.get('phase'))+' · '+str(d.get('reason') or d.get('message') or d.get('result') or '')
+    except (OSError,ValueError):
+        pass
+    files=list(HOME.glob('track_full*.log'))+list(HOME.glob('track_web_run_*.log'))
+    if not files:return ''
+    p=max(files,key=lambda f:f.stat().st_mtime)
+    with p.open('rb') as f:
+        f.seek(max(0,p.stat().st_size-4096))
+        lines=f.read().decode(errors='replace').splitlines()
+    return (p.stem+' · '+lines[-1][:230]) if lines else ''
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -121,19 +180,33 @@ class Handler(BaseHTTPRequestHandler):
         elif path == '/state':
             now = monotonic()
             fresh = {k: v for k, (t, v) in samples.copy().items()
-                     if k not in ('frame','laser') and now - t < (3 if k == 'status' else 1)}
+                     if k not in ('frame','laser') and now - t < (2 if k in ('status','vision') else 1)}
             fresh['race'] = judge.result
             fresh['control'] = race.state()
+            fresh['log'] = log_line()
+            fresh['scan_age'] = round(now-samples.get('scan',(now,None))[0],2)
             body, mime = json.dumps(fresh, allow_nan=False).encode(), 'application/json'
-        elif path == '/camera':
+        elif path == '/history':
+            body,mime=json.dumps(history()).encode(),'application/json'
+        elif re.fullmatch(r'/archive/track_(?:full|web_run_)[\w-]+/f_[0-9.]+\.jpg',path):
+            _,_,name,file=path.split('/')
+            frame=cv2.imread(str(HOME/(name+'_frames')/file))
+            if frame is None:return self.send_error(404)
+            meta,view,_=inspect_frame(frame,lamp(frame))
+            body,mime=jpg(view),'image/jpeg'
+        elif path in ('/camera','/overlay','/masks'):
             camera_requested = monotonic()
-            t, body = samples.get('frame', (-10, b''))
-            if monotonic() - t > 1:
+            t,_ = samples.get('frame',(-10,None))
+            body=pictures.get(path)
+            if not body or monotonic()-t > (2 if race.busy or PAUSE.exists() else .7):
                 return self.send_error(503)
             mime = 'image/jpeg'
         else:
             return self.send_error(404)
+        packed=mime.startswith("application/json") and "gzip" in self.headers.get("Accept-Encoding","")
+        if packed:body=gzip.compress(body,compresslevel=1)
         self.send_response(200)
+        if packed:self.send_header("Content-Encoding","gzip")
         self.send_header('Content-Type', mime)
         self.send_header('Cache-Control', 'no-store')
         self.send_header('Content-Length', str(len(body)))
@@ -151,9 +224,9 @@ if __name__ == '__main__':
     for key, topic in [('cmd', '/ap/cmd_vel'), ('speed', '/ap/twist/filtered')]:
         node.create_subscription(TwistStamped, topic, lambda m, k=key: velocity(k, m), qos)
     node.create_subscription(PoseStamped, '/ap/pose/filtered', pose, qos)
-    race = Race(node, samples)
+    race = Track(node, samples)
     node.create_timer(.05, race.tick)
-    node.create_timer(.1, lambda: judge.tick(samples, monotonic(), race.phase == 'running'))
+    node.create_timer(.1, lambda: judge.tick(samples, monotonic(), race.phase == 'running' or race.busy))
     server = ThreadingHTTPServer(('100.107.245.65', 8765), Handler)
     Thread(target=server.serve_forever, daemon=True).start()
     Thread(target=camera, daemon=True).start()
