@@ -104,7 +104,7 @@ class Track:
         if not read('frame',.5):return 'Ожидание камеры'
         if len(read('scan',.5) or [])<20:return 'Недостаточно свежих точек лидара'
         front=read('front',.5)
-        if front is None or front<.9:return 'Проверьте свободный путь впереди'
+        if front is None or front<2.0:return 'Для старта нужен свободный путь от 2 м'
         return ''
 
     def state(self):
@@ -148,7 +148,7 @@ class Track:
                 st,scan=self.samples.get('scan',(-100,[]))
                 if monotonic()-st>.5 or len(scan)<20:
                     raise RuntimeError('Потерян скан лидара')
-                if status!=[4,False,[]] or monotonic()-t>1.3 or monotonic()-ft>.5 or front is None or front<.9:
+                if status!=[4,False,[]] or monotonic()-t>1.3 or monotonic()-ft>.5 or front is None or front<2.0:
                     raise RuntimeError('Допуск изменился')
                 prefix=HOME/strftime('track_full_web_%Y%m%d_%H%M%S')
                 self.log=prefix.with_suffix('.log')
