@@ -1,0 +1,52 @@
+--- a/track_full_core.py
++++ b/track_full_core.py
+@@ -302,13 +302,11 @@
+ 
+ 
+ def bend_fault(v, w, desired_v, desired_w):
+-    """Stop instead of adding throttle to a reversing or spinning rover."""
++    """Reject invalid feedback and unsafe rotation on bends."""
+     if not all(map(math.isfinite, (v, w, desired_v, desired_w))):
+         return "invalid_bend_feedback"
+     if abs(w) > 1.45:
+         return "yaw_overspeed"
+-    if desired_v > 0 and v < -0.08:
+-        return "unexpected_reverse"
+     if abs(desired_w) > 0.35 and abs(w) > 0.85 and w * desired_w < 0:
+         return "opposite_yaw"
+     return None
+@@ -814,11 +812,12 @@
+                     break
+             v_meas_f = v_signed_raw if t_rel < 0.15 else (0.60 * v_meas_f + 0.40 * v_signed_raw)
+ 
+-            if on_bend and v_des >= 0.10 and abs(v_signed_raw) < 0.025 and reason_guard is None:
++            if on_bend and v_des >= 0.10 and v_signed_raw < 0.025 and reason_guard is None:
+                 if stalled_since is None:
+                     stalled_since = now
+                 elif now - stalled_since >= 1.2:
+                     stop_reason = "bend_stalled"
++                    node.send_twist(0.0, 0.0)
+                     break
+             else:
+                 stalled_since = None
+@@ -834,7 +833,9 @@
+                 v_des_cur += max(-max_dv, min(max_dv, delta))
+                 if on_bend and v_meas_f >= -0.01:
+                     integ_v = release_drag(integ_v, v_des_cur, max(0.0, v_meas_f), dt_loop)
+-                err_v = v_des_cur - v_meas_f
++                # A negative EKF sample must not boost forward effort.
++                forward_bend = on_bend and v_des > 0
++                err_v = v_des_cur - (max(0.0, v_meas_f) if forward_bend else v_meas_f)
+                 u = cfg.k_vff * v_des_cur + cfg.kp_v * err_v + integ_v
+                 lim_hi = cfg.v_cmd_fwd_max if v_des > 0 else cfg.v_cmd_rev_max
+                 lim_lo = -cfg.v_cmd_rev_max if v_des < 0 else 0.0
+@@ -842,7 +843,8 @@
+                     # Do not keep integrating forward throttle while steering lags.
+                     lim_hi = min(lim_hi, 3.8 * v_des_cur + 0.08)
+                 v_cmd = max(lim_lo, min(lim_hi, u))
+-                if (lim_lo < v_cmd < lim_hi) and abs(err_v) < 0.12:
++                if (lim_lo < v_cmd < lim_hi and abs(err_v) < 0.12
++                        and not (forward_bend and min(v_signed_raw, v_meas_f) < 0.0)):
+                     integ_v = max(-cfg.integ_max, min(cfg.integ_max, integ_v + cfg.ki_v * err_v * dt_loop))
+                 elif err_v * v_cmd < 0.0:
+                     # unwind integrator if sign of command disagrees with needed direction
