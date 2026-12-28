@@ -1,0 +1,153 @@
+--- a/track_full_core.py
++++ b/track_full_core.py
+@@ -224,6 +224,19 @@
+         self.scene.green = bool(self.signal.vote(ok))
+ 
+ 
++def bend_fault(v, w, desired_v, desired_w):
++    """Stop instead of adding throttle to a reversing or spinning rover."""
++    if not all(map(math.isfinite, (v, w, desired_v, desired_w))):
++        return "invalid_bend_feedback"
++    if abs(w) > 1.45:
++        return "yaw_overspeed"
++    if desired_v > 0 and v < -0.08:
++        return "unexpected_reverse"
++    if abs(desired_w) > 0.35 and abs(w) > 0.85 and w * desired_w < 0:
++        return "opposite_yaw"
++    return None
++
++
+ def run_full_race(node, cfg, log_fn=None):
+     if log_fn is None:
+         log_fn = lambda msg: print(msg, flush=True)
+@@ -232,7 +245,7 @@
+     samples = []
+     t0 = None
+     race = Race(Speeds(sprint=cfg.speed_sprint, cruise=cfg.speed_cruise,
+-                       zigzag=cfg.speed_zigzag, slalom=cfg.speed_slalom, parking=cfg.speed_parking))
++                       zigzag=min(cfg.speed_zigzag, 0.14), slalom=min(cfg.speed_slalom, 0.14), parking=cfg.speed_parking))
+ 
+     green_state = {'box': None, 'base_peak': 0.0}
+ 
+@@ -267,10 +280,19 @@
+         report['state_log'].append({'state': st, 't': round(rel_now(), 3), 'pose': [round(p[0], 3), round(p[1], 3), round(math.degrees(p[2]), 1)], 'extra': extra})
+         log_fn(f'RACE_STATE {st} t={rel_now():.2f}s pose=({p[0]:.3f},{p[1]:.3f},{math.degrees(p[2]):.1f}deg) {extra}')
+ 
++    def require_start_clear():
++        if os.path.exists(cfg.stop_file):
++            raise RuntimeError("external_stop_file_before_arm")
++        pts = node.get_scan_points_base()
++        if pts is None or len(pts) < 20 or node.now() - node.scan_rx > 0.5:
++            raise RuntimeError("insufficient valid lidar data before arm")
++        if (node.front_clear_x is None or not math.isfinite(node.front_clear_x)
++                or node.front_clear_x < cfg.min_front_before_arm_m):
++            raise RuntimeError("front corridor unavailable before arm")
++
+     try:
+         if os.path.exists(cfg.stop_file):
+-            try: os.remove(cfg.stop_file)
+-            except Exception: pass
++            raise RuntimeError("external_stop_file_at_entry")
+         if not node.verify_hold_disarm(attempts=3, timeout_each=2.5):
+             raise RuntimeError('Initial Hold/Disarm not verified')
+         ps = node.get_params(['ARMING_SKIPCHK'])
+@@ -281,8 +303,7 @@
+         tl = node.now()
+         while node.now() - tl < 8.0 and (node.get_scan_points_base() is None or len(node.get_scan_points_base()) < 20 or (node.now() - node.scan_rx) > 0.5):
+             node.spin_for(0.05)
+-        if node.front_clear_x is None or (node.now() - node.scan_rx) > 0.6 or node.front_clear_x < cfg.min_front_before_arm_m:
+-            raise RuntimeError(f'front lidar corridor not ready ({node.front_clear_x} m < {cfg.min_front_before_arm_m} m or stale)')
++        require_start_clear()
+         log_fn(f'FRONT_LIDAR_READY x={node.front_clear_x:.3f} m')
+ 
+         # camera pre-arm ROI + baseline
+@@ -354,10 +375,12 @@
+         if not ps or ps.get('ARMING_SKIPCHK') != 0:
+             raise RuntimeError('ARMING_SKIPCHK changed — abort')
+ 
++        require_start_clear()
+         if not node.set_mode(15):
+             raise RuntimeError('Failed switch to Guided')
+         if node.prearm() != 'true':
+             raise RuntimeError('prearm not true in Guided')
++        require_start_clear()
+         if not node.set_arm(True):
+             raise RuntimeError('arm_motors(true) returned false')
+         ta = node.now()
+@@ -379,6 +402,7 @@
+ 
+         psi_int = 0.0
+         last_w_stamp = None
++        last_twist_change = t0
+         s_local = y_local = 0.0
+         icp_s = icp_y = 0.0
+         acc_ekf_s = acc_ekf_y = 0.0
+@@ -415,12 +439,16 @@
+             # yaw integration from filtered angular velocity by header.stamp
+             st_w = node.w_stamp
+             dpsi_step = 0.0
+-            if st_w is not None and st_w != last_w_stamp:
++            if st_w is not None and (last_w_stamp is None or st_w > last_w_stamp):
++                last_twist_change = now
+                 if last_w_stamp is not None:
+                     dt_w = st_w - last_w_stamp
+                     if 0.0 < dt_w < 0.5:
+                         dpsi_step = (node.w_meas - w_bias) * dt_w
+                 last_w_stamp = st_w
++            if st_w is None or not math.isfinite(st_w) or now - last_twist_change > 0.6:
++                stop_reason = "twist_stale"
++                break
+             psi_int += dpsi_step
+             psi_map = wrap_pi(psi_int - psi_ref)
+             psi_map_prev = wrap_pi(psi_map - dpsi_step)
+@@ -489,8 +517,10 @@
+                 node._last_percep_scan_seq = -1
+             if node.scan_seq != node._last_percep_scan_seq:
+                 pts = node.get_scan_points_base()
+-                if pts is not None and len(pts):
+-                    percep.scan(np.asarray(pts, dtype=float), pos.pose())
++                if pts is None or len(pts) < 20:
++                    stop_reason = "lidar_invalid"
++                    break
++                percep.scan(np.asarray(pts, dtype=float), pos.pose())
+                 node._last_percep_scan_seq = node.scan_seq
+ 
+             # camera perception while WAIT_GREEN: vote once per fresh camera frame
+@@ -513,8 +543,11 @@
+                     ct = polyline_min_dist(race.path.xy, pos.x, pos.y)
+                     if ct > ct_max_observed:
+                         ct_max_observed = ct
+-                    if ct > cfg.max_cross_track_m:
+-                        stop_reason = f'cross_track_guard({ct:.2f}m>{cfg.max_cross_track_m:.2f}m)'
++                    ct_limit = cfg.max_cross_track_m
++                    if race.state in ('BUMPS_ZIGZAG', 'ROADWORKS'):
++                        ct_limit = min(ct_limit, 0.14)
++                    if ct > ct_limit:
++                        stop_reason = f'cross_track_guard({ct:.2f}m>{ct_limit:.2f}m)'
+                         break
+ 
+             v_abs = float(node.v_real)
+@@ -600,6 +633,13 @@
+                 v_signed_raw = vx_l * math.cos(h_pos) + vy_l * math.sin(h_pos)
+             else:
+                 v_signed_raw = v_abs if race.state != 'REVERSE' else -v_abs
++            on_bend = race.state in ('BUMPS_ZIGZAG', 'ROADWORKS')
++            if on_bend:
++                fault = bend_fault(v_signed_raw, float(node.w_meas) - w_bias, v_des, w_des)
++                if fault:
++                    stop_reason = fault
++                    node.send_twist(0.0, 0.0)
++                    break
+             v_meas_f = v_signed_raw if t_rel < 0.15 else (0.60 * v_meas_f + 0.40 * v_signed_raw)
+ 
+             if v_des == 0.0 or reason_guard is not None:
+@@ -615,6 +655,9 @@
+                 u = cfg.k_vff * v_des_cur + cfg.kp_v * err_v + integ_v
+                 lim_hi = cfg.v_cmd_fwd_max if v_des > 0 else cfg.v_cmd_rev_max
+                 lim_lo = -cfg.v_cmd_rev_max if v_des < 0 else 0.0
++                if on_bend and v_des > 0:
++                    # Do not keep integrating forward throttle while steering lags.
++                    lim_hi = min(lim_hi, 3.8 * v_des_cur + 0.08)
+                 v_cmd = max(lim_lo, min(lim_hi, u))
+                 # Overspeed cut: never apply positive throttle while faster than desired (bumps/coasting).
+                 if (v_des_cur > 0 and err_v < -0.025) or (v_des_cur < 0 and err_v > 0.025):
