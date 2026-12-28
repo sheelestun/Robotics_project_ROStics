@@ -42,30 +42,49 @@ select{max-width:100%;padding:8px;color:white;background:#152733;border-radius:8
 <small>Оценка по EKF, камере и лидару. Стартовая поза фиксируется при старте заезда на линии старта. Прочерк означает, что данных пока недостаточно. Для светофора оставьте камеру включённой.</small></article>
 <script>
 const $=id=>document.getElementById(id)
-let control, runKey, busy=false
+let control, runKey, busy=false, stopping=false, stopAt=0, lastAck=0, confirmed=false
 async function action(name,key){
- const response=await fetch('/'+name,{method:'POST',headers:{'X-Operator':'panel','X-Run':key||''},signal:AbortSignal.timeout(700),keepalive:true})
+ const response=await fetch('/'+name,{method:'POST',headers:{'X-Operator':'panel','X-Run':key||''},signal:AbortSignal.timeout(name==='pulse'?1400:3000),keepalive:true})
  if(!response.ok)throw Error()
 }
 function stopRun(){
  runKey=null
- $('notice').textContent='Запрос остановки…'
- action('stop').then(()=>{$('notice').textContent='Стоп запрошен. Проверьте Hold'}).catch(()=>{$('notice').textContent='Нет подтверждения! Отключите привод'})
+ confirmed=false
+ stopping=true
+ stopAt=performance.now()
+ const id=stopAt
+ $('start').disabled=true
+ $('notice').textContent='Запрос остановки… Если робот движется, отключите привод!'
+ action('stop').then(()=>{
+   if(stopping&&stopAt===id)$('notice').textContent='STOP принят. Ждём Hold и Disarmed'
+ }).catch(()=>{
+   if(stopping&&stopAt===id)$('notice').textContent='Нет подтверждения STOP! Отключите привод'
+ })
 }
 $('stop').onclick=stopRun
 $('start').onclick=async()=>{
- if(!control?.ready||busy||paused||!confirm('Запустить full_web_launch.py? Скрипт сам включает привод и начинает заезд. Убедитесь, что трасса свободна и доступно отключение питания.'))return
+ if(stopping||!control?.ready||busy||paused||!confirm('Запустить full_web_launch.py? Скрипт сам включает привод и начинает заезд. Убедитесь, что трасса свободна и доступно отключение питания.'))return
  busy=true
  $('start').disabled=true
  const key=control.token
+ lastAck=performance.now()
+ confirmed=false
  runKey=key
  $('notice').textContent=''
- try{await action('start',key)}catch{if(runKey===key)stopRun()}
+ try{
+   await action('start',key)
+   if(runKey===key){confirmed=true;lastAck=performance.now()}
+ }catch{if(runKey===key&&!confirmed)stopRun()}
  finally{busy=false}
 }
 setInterval(()=>{
  const key=runKey
- if(key&&!busy)action('pulse',key).catch(()=>{if(runKey===key)stopRun()})
+ if(!key)return
+ if(performance.now()-lastAck>=1500){stopRun();return}
+ // Send while the start response is in transit. A late reply cannot revive a stopped run.
+ action('pulse',key).then(()=>{
+   if(runKey===key){confirmed=true;lastAck=performance.now()}
+ }).catch(()=>{})
 },200)
 function leave(){if(runKey)stopRun()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()})
@@ -104,10 +123,13 @@ async function state(){try{
  let d
  const before=performance.now();try{d=await (await get('/state')).json()}catch{}
  control=d?.control
- if(control?.phase==='idle'&&!busy)runKey=null
- $('start').disabled=busy||paused||!control?.ready
+ if(control?.phase==='idle'&&!busy&&before>lastAck)runKey=null
+ $('start').disabled=stopping||busy||paused||!control?.ready
  $('condition').textContent=!control?'Нет связи':control.phase==='stopping'?(control.reason.includes('не подтверждена')?control.reason:'Проверяем остановку…'):control.phase==='running'?'Скрипт запущен':control.phase==='starting'?'Запуск…':paused?'Включите камеру':control.ready?'Готов к старту':control.reason
- if(control?.phase==='idle'&&d?.status?.[0]===4)$('notice').textContent=''
+ if(stopping&&before>stopAt&&!busy&&control?.phase==='idle'&&!control.external&&d?.status?.[0]===4&&d.status[1]===false){
+   stopping=false
+   $('notice').textContent='Остановка подтверждена · Hold · Disarmed'
+ }
  const info=d?.vision
  $('diagnostic').textContent=info?[info.source,info.reason,info.offset==null?'':('Смещение '+info.offset+' px'),({green:'Зелёный',yellow:'Жёлтый',red:'Красный'}[info.signal]||'Сигнал не найден')].filter(Boolean).join(' · '):'Нет свежего кадра'
  $('distance').textContent=d?.scan?'Впереди '+(d.front==null?'нет отражений':d.front.toFixed(2)+' м')+' · скан до '+(d.scan_age+(performance.now()-before)/1000).toFixed(2)+' с назад':'Нет свежего скана'
