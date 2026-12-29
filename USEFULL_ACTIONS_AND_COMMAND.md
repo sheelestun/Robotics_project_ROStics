@@ -177,3 +177,37 @@ python3 tools/real_robot/traffic_light_screen.py
 ```
 
 Ожидается `stop_reason=avoidance_complete`, `final_s` около `2,33 м`, `min_live_body_clearance_m` около `0,055 м`, `hold_disarm=True`, `skip_end=0.0`. Карты и кадры см. в [evidence](evidence/real-track/obstacle_avoid_left_v5/).
+
+### Полный круг AutoRace 2026 на реальном роботе (`tools/real_robot/full_course/`)
+
+Офлайн-проверка на ноутбуке без ROS и без робота (из корня репозитория):
+
+```bash
+python3 -m pytest tools/real_robot/tests/ -q
+python3 -B tools/real_robot/full_course/codex_guard_check.py
+```
+
+Ожидается `18 passed` и JSON от чекера, где у всех 9 `cases` значение `"passed": true`. Тесты включают 4 закрытых кинематических круга с судьёй `score_trial.py` (ожидается `score=50`, `verified=True`) и проверку патчей.
+
+Развёртывание файлов на робота без взвода моторов (скрипт отказывается работать, если сейчас идёт заезд или чужой `machine-id`):
+
+```bash
+./tools/real_robot/full_course/deploy_full_course.sh orangepi@<IP_ROBOTA>
+```
+
+Ожидается `deploy complete; backup dir on robot: /home/orangepi/full_course_deploy_backup_...`. Бэкап заменённых файлов сохраняется на борту.
+
+Пуск и мягкий останов на трассе — **только после явной команды Глеба/оператора «го» и проверки постановки/Safety**:
+
+```bash
+# быстрый пуск (сам останавливает старые раннеры и снимает STOP_TRACK_FULL)
+ssh orangepi@<IP_ROBOTA> "python3 /home/orangepi/fast_go_kimi.py"
+
+# если задалось явно измеренное положение зелёной линзы на текущей постановке:
+ssh orangepi@<IP_ROBOTA> "python3 /home/orangepi/fast_go_kimi.py --green-box x0,y0,x1,y1"
+
+# мягкий штатный стоп (ядро остановит, разрядит и сделает Hold+Disarm)
+ssh orangepi@<IP_ROBOTA> "touch /home/orangepi/STOP_TRACK_FULL"
+```
+
+Ожидаемые строки при успешном пуске: `PREARM_TRUE_ARMING_SKIPCHK_0`, `COUNTDOWN`, `RACE_STATE SPRINT ... green=True` (при зелёном светофоре; при красном робот ждёт в `WAIT_GREEN`). При `WAITING_PREARM_PRESS_SAFETY` нажать маленькую красную кнопку Safety. По окончании проверять `hold_disarm=True` и `skip_end=0.0`. Подробнее о хэшах, патчах и ограничении шлагбаума — в [README полного круга](tools/real_robot/full_course/README.md).
