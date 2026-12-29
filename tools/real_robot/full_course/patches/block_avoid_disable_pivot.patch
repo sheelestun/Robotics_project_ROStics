@@ -1,0 +1,12 @@
+--- a/block_avoid.py
++++ b/block_avoid.py
+@@ -684,8 +684,7 @@
+                     self.pivot_dir = min(opts)[1]
+         if not self.pivot_dir:
+             return self._ret(**hold)
+-        return self._ret(pivot=True, v_des=0.0, w_des=self.pivot_dir * self.cfg.pivot_w,
+-                         front_min_xb=fx_min, reason=reason.replace('hold', 'pivot'))
++        return self._ret(**hold)
+ 
+     @staticmethod
+     def _entry_right(x, y):

@@ -1,0 +1,13 @@
+--- a/track_full_real.py
++++ b/track_full_real.py
+@@ -44,6 +44,10 @@
+         r = np.array(m.ranges, dtype=float)
+         a = m.angle_min + np.arange(len(r), dtype=float) * m.angle_increment
+         valid = np.isfinite(r) & (r >= max(m.range_min, 0.12)) & (r <= min(m.range_max, 12.0))
++        if int(np.count_nonzero(valid)) < 20:
++            self._sparse_scan_count = getattr(self, '_sparse_scan_count', 0) + 1
++            print(f'SPARSE_SCAN #{self._sparse_scan_count} valid={int(np.count_nonzero(valid))} of {len(r)}', flush=True)
++            return
+         xb = -0.13 - r[valid] * np.cos(a[valid])
+         yb = -r[valid] * np.sin(a[valid])
+         self._scan_pts_base = np.column_stack((xb, yb))
